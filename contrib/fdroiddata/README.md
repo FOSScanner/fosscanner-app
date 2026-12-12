@@ -42,9 +42,14 @@ code. Recheck the paths when changing versions. There are no `scanignore` or
 See the [candidate validation](../../docs/releases/fdroid-attribution-fix.md)
 and [preflight history](../../docs/releases/fdroid-preflight.md) for what was
 actually exercised locally. The complete local CI-image F-Droid build and
-artifact checks passed for the pinned candidate. A hosted fdroiddata pipeline,
-inclusion review, F-Droid signing and signed-device acceptance remain separate
-gates.
+artifact checks passed for the pinned candidate. Subsequent
+[device acceptance](../../docs/releases/fdroid-device-acceptance.md) covers a
+throwaway-signed copy on Android 16, with evidence types and the monitor-photo
+OCR limitation retained. This is not official F-Droid-signature acceptance.
+The [packaging refresh](../../docs/releases/fdroid-packaging-refresh.md) records
+current metadata checks and a refreshed scan of the existing unsigned APK;
+it is not a new complete build. A hosted fdroiddata pipeline, inclusion review,
+F-Droid signing and official signed-device acceptance remain separate gates.
 
 For a first inclusion, use the upstream [contribution guide](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md)
 and [new-app MR checklist](https://gitlab.com/fdroid/fdroiddata/-/blob/master/.gitlab/merge_request_templates/Default.md).

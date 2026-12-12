@@ -23,7 +23,7 @@ class StoreMetadataTest(unittest.TestCase):
                 self.assertNotIn(b"\r", raw)
 
     def test_release_notes_match_the_proposed_fdroid_candidate(self):
-        # The recipe targets a public tag, not the development branch's version.
+        # The recipe pins a public packaging candidate, not dev's version.
         recipe = (ROOT / "contrib/fdroiddata/metadata/com.fosscanner.app.yml").read_text()
         match = re.search(r"^CurrentVersionCode: (\d+)$", recipe, re.MULTILINE)
         self.assertIsNotNone(match)

@@ -40,7 +40,10 @@ Builds:
       - $$flutter$$/bin/flutter pub get --enforce-lockfile
       - rm -f "$PUB_CACHE"/hosted/pub.dev/analyzer-10.1.0/example/ddd06.exe "$PUB_CACHE"/hosted/pub.dev/archive-3.6.1/web/res/readme.zip
       - rm -rf "$PUB_CACHE"/hosted/pub.dev/archive-3.6.1/test/tests/res
-      - rm -f "$PUB_CACHE"/hosted/pub.dev/{camera-0.12.2,camera_android_camerax-0.7.6+1,flutter_plugin_android_lifecycle-2.0.35,image_picker-1.2.4,image_picker_android-0.8.13+19,path_provider-2.1.6,path_provider_android-2.3.1,url_launcher-6.3.3,url_launcher_android-6.3.32}/example/android/build.gradle.kts
+      - for package in camera-0.12.2 camera_android_camerax-0.7.6+1 flutter_plugin_android_lifecycle-2.0.35
+        image_picker-1.2.4 image_picker_android-0.8.13+19 path_provider-2.1.6 path_provider_android-2.3.1
+        url_launcher-6.3.3 url_launcher_android-6.3.32; do rm -f "$PUB_CACHE/hosted/pub.dev/$package/example/android/build.gradle.kts";
+        done
       - sed -i '/^if(DARTCV_BUILD_OPENCV_FROM_SOURCE)$/a\  set(FETCHCONTENT_SOURCE_DIR_OPENCV
         "${CMAKE_CURRENT_LIST_DIR}/../../../../../native-inputs/cv" CACHE PATH ""
         FORCE)\n  set(KLEIDICV_SOURCE_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../../../native-inputs/kleidicv")\n  set(FETCHCONTENT_FULLY_DISCONNECTED

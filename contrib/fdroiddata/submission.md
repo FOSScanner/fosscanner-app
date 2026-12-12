@@ -37,7 +37,28 @@ Native/engine notice, permission and alignment checks passed; see
 pipeline result. Attach the build job URL and inspect its actual APK
 before marking the pipeline item complete. Confirm asset attributions and store
 copy, including the post-share draft wording in the pinned candidate. Do not claim
-that a signed F-Droid APK or an install/upgrade test exists yet.
+that an official F-Droid-signed APK or same-channel upgrade test exists yet.
+
+**Local device acceptance:** The exact candidate with a throwaway test signature
+was installed in an explicitly authorized main profile on a Redmi Note 13 Pro 5G,
+Android 16/API 36, 4 KiB pages. Reviewed recording frames cover camera
+cancellation/capture, adjustment, page addition and Clear all. The operator
+reports successful offline searchable OCR on a second input, gallery/multipage
+export, recovery/Delete/Undo, barcode scanning, licenses, large text, landscape,
+TalkBack and export cancellation. A monitor-photo sample produced an unusable
+OCR text layer; desktop reproduction supports an input/segmentation limitation,
+not a demonstrated universal OCR failure or a completed fix. Detailed evidence
+and untested cases are in the upstream preparation work's
+`docs/releases/fdroid-device-acceptance.md` (not part of the pinned candidate).
+API 28, 16 KiB runtime and official-signature acceptance remain unverified.
+
+**Packaging refresh:** Current fdroiddata metadata lint, canonical formatting,
+YAML and repository-redirect checks pass. The existing unsigned APK also passed
+a refreshed binary scan; this is not a new complete build or hosted pipeline.
+The example-cleanup command was rewritten as an equivalent explicit package
+loop for canonical formatting; fixture checks confirm the same nine deletions
+without deleting runtime sources or unlisted packages. See
+`docs/releases/fdroid-packaging-refresh.md` in the upstream preparation work.
 
 Upstream coordination: [readiness #213](https://github.com/FOSScanner/fosscanner-app/issues/213),
 [packaging #210](https://github.com/FOSScanner/fosscanner-app/issues/210),

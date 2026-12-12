@@ -100,7 +100,17 @@ one-shot/reproducible-build result nor a hosted GitLab pipeline. No F-Droid key
 or upstream release key was used. The packaging-candidate branch is a pinned
 review input, not a published release or an authorization to submit it.
 
-## Gates that remain outside this fix
+## Follow-up: device acceptance and packaging refresh
+
+The later [device acceptance record](fdroid-device-acceptance.md) supersedes the
+no-device state below: a throwaway-signed copy was installed and exercised on
+Android 16, with observed versus operator-reported results distinguished. It
+retains the input-specific OCR failure and remaining coverage gaps. Official
+F-Droid-signature acceptance is still pending. The
+[packaging refresh](fdroid-packaging-refresh.md) records current metadata checks
+and a fresh binary scan of the existing unsigned APK, not a new complete build.
+
+## Gates recorded at completion of this fix
 
 1. **Upstream and inclusion review:** review/merge the preparation PR and approve
    the pinned packaging source (or choose a later reviewed release and rebuild).
