@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart'
     show CustomSemanticsAction, OrdinalSortKey, SemanticsService;
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -26,6 +27,7 @@ import 'page_preview_screen.dart';
 
 const _thumbnailCacheWidth = 512;
 const _sourceCodeUrl = 'https://github.com/FOSScanner/fosscanner-app';
+const _appLogoAsset = 'assets/icon/icon.svg';
 
 class _DocumentCapacityException implements Exception {
   const _DocumentCapacityException();
@@ -417,7 +419,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
       builder: (dialogContext) => AlertDialog(
         title: Row(
           children: [
-            Image.asset('assets/icon/icon.png', width: 40, height: 40),
+            SvgPicture.asset(_appLogoAsset, width: 40, height: 40),
             const SizedBox(width: 12),
             const Expanded(child: Text('FOSScanner')),
           ],
@@ -453,8 +455,8 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
                   applicationName: 'FOSScanner',
                   applicationVersion:
                       '${packageInfo.version} (build ${packageInfo.buildNumber})',
-                  applicationIcon: Image.asset(
-                    'assets/icon/icon.png',
+                  applicationIcon: SvgPicture.asset(
+                    _appLogoAsset,
                     width: 48,
                     height: 48,
                   ),

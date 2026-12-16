@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>FOSScanner</title>
+  <defs>
+    <linearGradient id="purple" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7B4CFE"/>
+      <stop offset="1" stop-color="#4527A0"/>
+    </linearGradient>
+  </defs>
+  <rect id="background" width="1024" height="1024" rx="220" fill="url(#purple)"/>
+  <g id="scanner">
+    <path d="M253 158h388l168 168v543a38 38 0 0 1-38 38H253a38 38 0 0 1-38-38V196a38 38 0 0 1 38-38Z" fill="#FFF"/>
+    <path d="M641 158v168h168Z" fill="#D1C4E9"/>
+    <path d="M329 401h366M329 491h366M329 581h184" fill="none" stroke="#B39DDB" stroke-width="36" stroke-linecap="round"/>
+    <rect x="156" y="653" width="712" height="120" rx="60" fill="#F2C653"/>
+    <path d="M215 653h594v120H215Z" fill="#FFD75A"/>
+    <rect x="156" y="699" width="712" height="27" rx="13.5" fill="#FFF"/>
+  </g>
+</svg>
