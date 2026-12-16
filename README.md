@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon/icon.svg" width="96" height="96" alt="">
+
 # FOSScanner
 
 **Scan documents. Keep them on your device.**

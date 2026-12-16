@@ -11,6 +11,7 @@ dependencies:
   camera: ^0.12.2
   flutter:
     sdk: flutter
+  flutter_svg: ^2.5.1
   image_picker: ^1.2.4
   image: ^4.13.1
   pdf: ^3.13.1
