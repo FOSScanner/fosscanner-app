@@ -1,7 +1,13 @@
 # F-Droid packaging draft
 
-These are inputs for the separate `fdroiddata` repository. They do not publish
-an app or change the upstream GitHub release workflow. Copy `metadata/` and
+These files describe the original v1.6.0 candidate. For a new release, use the
+`fdroid-metadata` artifact from the [release workflow](../../.github/workflows/release.yml)
+with the patch and srclibs from that same tag. The [ARM64 build script](../../tool/build_release_arm64.sh)
+sets the actual release commit and version, builds the unsigned APK, and adds
+the signed GitHub reference and certificate fingerprint to the review metadata.
+The original v1.6.0 APK cannot serve as that reference.
+
+For testing the original candidate, copy `metadata/` and
 `srclibs/` into a disposable, current `fdroiddata` checkout; reuse its existing
 `flutter` and `opencv` srclibs. From that checkout:
 
@@ -27,7 +33,8 @@ version commits.
 **Why the patch:** the recipe patch removes the JitPack repository/dependency
 and selects the `standard` (non-OpenMP) OCR library from source. OpenCV and KleidiCV are supplied as extracted sources,
 not as prebuilt libraries or a network download by the Flutter native hook.
-The ARM64 split adds 2000 to the pubspec build number. Automatic recipe updates
+The ARM64 split adds 2000 to the pubspec build number. OpenCV records the pinned
+source revision and omits the build timestamp and host kernel version. Automatic recipe updates
 are disabled because new Flutter and native versions need their own input audit.
 
 **Source scanning:** exclusions apply to identified OpenCV samples/tests and
