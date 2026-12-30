@@ -226,14 +226,16 @@ ORG_GRADLE_PROJECT_fdroidUnsigned=true flutter build apk --no-pub --release \
   --split-per-abi --target-platform android-arm64
 ```
 
-This produces an unsigned packaging input, not an installable release. If the app
-is accepted, F-Droid will sign its own build. GitHub releases keep their existing
-signing key; that key is never provided to F-Droid. Android cannot update an
-installation in place with an APK signed by a different certificate. Stay on
-the same channel for updates. Before switching, export important documents and
-verify the copies outside the app: uninstalling removes local drafts. See the
-[native dependency preflight](docs/releases/fdroid-preflight.md) for the
-remaining packaging gates.
+This is an unsigned smoke test. The [release workflow](.github/workflows/release.yml)
+uses the [F-Droid recipe](contrib/fdroiddata/metadata/com.fosscanner.app.yml)
+for ARM64, then signs the result with the existing GitHub release key. Obtainium
+downloads those same GitHub APKs. The workflow saves matching metadata with the
+release commit and certificate fingerprint for F-Droid review.
+
+The [F-Droid submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61941)
+is on hold pending verification of a new signed release. F-Droid must reproduce
+the APK and verify the upstream signature before users can switch channels in
+place. Export drafts before uninstalling, since uninstalling removes local data.
 
 For a containerized **debug** Android build:
 
