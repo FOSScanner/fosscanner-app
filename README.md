@@ -239,7 +239,7 @@ downloads those same GitHub APKs. The workflow saves matching metadata with the
 release commit and certificate fingerprint for F-Droid review.
 
 The [F-Droid submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61941)
-is on hold pending verification of a new signed release. F-Droid must reproduce
+was closed under the six-month maintenance policy. For future inclusion, F-Droid must reproduce
 the APK and verify the upstream signature before users can switch channels in
 place. Export drafts before uninstalling, since uninstalling removes local data.
 

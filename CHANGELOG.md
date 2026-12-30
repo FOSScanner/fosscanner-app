@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.6.1](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.0...v1.6.1) (2026-12-30)
+
+
+### Changes
+
+* Updated the launcher icon and the logo in the About dialog.
+* Added native library notices to the in-app license list.
+* Clarified how local drafts are retained and added an Obtainium installation link.
+* Aligned ARM64 packaging with the F-Droid build recipe while retaining the existing Android signing certificate.
+
 ## [1.6.0](https://github.com/FOSScanner/fosscanner-app/compare/v1.5.2...v1.6.0) (2026-11-23)
 
 
