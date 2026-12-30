@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon/icon.svg" width="96" height="96" alt="">
+
 # FOSScanner
 
 **Scan documents. Keep them on your device.**
@@ -136,7 +138,7 @@ are cleaned up after the attempt to read them, including failed reads.
 Android's release permission policy allows only camera access and the app's
 signature-level AndroidX receiver permission. Unused microphone, shared-storage,
 and network-state permissions from dependencies are removed during manifest
-merging. CI checks the processed **release** manifest against an allowlist;
+merging. CI checks the manifest inside the ARM64 **release APK** against an allowlist;
 debug builds separately retain Flutter's development `INTERNET` permission.
 
 ### Drafts are temporary, not a backup
@@ -220,6 +222,26 @@ flutter build ios --no-codesign
 For Android signing, copy and configure
 [`android/key.properties.example`](android/key.properties.example). Keep the
 real properties file and keystore out of git; never share signing credentials.
+
+For F-Droid packaging tests only, use a clean checkout **without**
+`android/key.properties` or private signing material:
+
+```bash
+flutter pub get --enforce-lockfile
+ORG_GRADLE_PROJECT_fdroidUnsigned=true flutter build apk --no-pub --release \
+  --split-per-abi --target-platform android-arm64
+```
+
+This is an unsigned smoke test. The [release workflow](.github/workflows/release.yml)
+uses the [F-Droid recipe](contrib/fdroiddata/metadata/com.fosscanner.app.yml)
+for ARM64, then signs the result with the existing GitHub release key. Obtainium
+downloads those same GitHub APKs. The workflow saves matching metadata with the
+release commit and certificate fingerprint for F-Droid review.
+
+The [F-Droid submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61941)
+is on hold pending verification of a new signed release. F-Droid must reproduce
+the APK and verify the upstream signature before users can switch channels in
+place. Export drafts before uninstalling, since uninstalling removes local data.
 
 For a containerized **debug** Android build:
 

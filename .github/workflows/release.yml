@@ -83,6 +83,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.preflight.outputs.validated-sha }}
+          persist-credentials: false
+
+      - name: Rebuild ARM64 with the F-Droid recipe before loading signing secrets
+        env:
+          SOURCE_COMMIT: ${{ needs.preflight.outputs.validated-sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/arm64"
+          docker run --rm \
+            --volume "$PWD:/source:ro" --volume "$RUNNER_TEMP/arm64:/output" \
+            --entrypoint bash \
+            registry.gitlab.com/fdroid/fdroidserver@sha256:1ea8bef1820bff06c2974e31b4fc4c79c364cd24231b86e71fa4b926797e0dac \
+            /source/tool/build_release_arm64.sh "$SOURCE_COMMIT"
+
+      - name: Save the matching F-Droid metadata for review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fdroid-metadata
+          path: ${{ runner.temp }}/arm64/com.fosscanner.app.yml
+          if-no-files-found: error
 
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
@@ -106,16 +125,31 @@ jobs:
           storeFile=upload-keystore.jks
           EOF
 
-      - name: Build signed release APKs
+      - name: Build the ARMv7 split and sign the reproducible ARM64 split
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+        run: |
+          flutter build apk --release --split-per-abi --target-platform android-arm
+          output=build/app/outputs/flutter-apk
+          apk="$output/app-arm64-v8a-release.apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/zipalign" -c -P 16 4 "$RUNNER_TEMP/arm64/unsigned-arm64.apk"
+          "$tools/apksigner" sign --ks android/app/upload-keystore.jks --ks-key-alias upload \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --alignment-preserved true --v4-signing-enabled false \
+            --out "$apk" "$RUNNER_TEMP/arm64/unsigned-arm64.apk"
+          fingerprint=$(awk '$1 == "AllowedAPKSigningKeys:" {print $2}' "$RUNNER_TEMP/arm64/com.fosscanner.app.yml")
+          [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
+          for file in "$apk" "$output/app-armeabi-v7a-release.apk"; do
+            "$tools/apksigner" verify --print-certs "$file" | grep -Fx \
+              "Signer #1 certificate SHA-256 digest: $fingerprint"
+          done
 
       - uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661 # v3
         with:
           subject-path: build/app/outputs/flutter-apk/app-*-release.apk
 
-      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           # v3 defaults its token input to github.token, overriding GITHUB_TOKEN.
           token: ${{ secrets.RELEASE_TOKEN }}
