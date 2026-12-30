@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.6.1](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.0...v1.6.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **licenses:** bundle and verify native dependency attribution ([974366c](https://github.com/FOSScanner/fosscanner-app/commit/974366c63f259c6ccf16d37fc5b9655258da902c))
+* **metadata:** align privacy assertions with retained drafts ([b52e947](https://github.com/FOSScanner/fosscanner-app/commit/b52e947d7ff8adec53a5b38c599596685fd7b738))
+* update project branding with a scalable logo ([2661e97](https://github.com/FOSScanner/fosscanner-app/commit/2661e970695395c762dc1713d1e6812809d486b6))
+* update project branding with a scalable logo ([c5c9412](https://github.com/FOSScanner/fosscanner-app/commit/c5c9412bc9a50fe0d09e5248131d54a1f21fd3de))
+
 ## [1.6.0](https://github.com/FOSScanner/fosscanner-app/compare/v1.5.2...v1.6.0) (2026-11-23)
 
 
