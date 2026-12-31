@@ -8,12 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [1.6.3](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.2...v1.6.3) (2026-12-31)
 
 
-### Bug Fixes
+### Android
 
-* **build:** preserve the Android SDK path when switching to the builder user ([252aaf0](https://github.com/FOSScanner/fosscanner-app/commit/252aaf040ed0fac6feab41f84a2510e8cabc0b7a))
-* **build:** preserve the verified Flutter release tag in the shallow checkout ([0b5804c](https://github.com/FOSScanner/fosscanner-app/commit/0b5804c16c82e3df0b9951810b1acc22b1f20c77))
-* **release:** fetch pinned native dependencies before building ARM64 ([a8f80ae](https://github.com/FOSScanner/fosscanner-app/commit/a8f80aeaf81559e730eb1236c630541d9336a484))
-* **release:** fetch pinned native dependencies before building ARM64 ([441dc2c](https://github.com/FOSScanner/fosscanner-app/commit/441dc2cdfa04a4f766f4cf2265c88e199f58443c))
+* Fixed the ARM64 build on clean runners by fetching the pinned native libraries and Flutter tag and passing the Android SDK path to the build.
+* Includes the new launcher and About icons, native library notices and the Obtainium installation link introduced since v1.6.0.
 
 ## [1.6.2](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.1...v1.6.2) (2026-12-31)
 
