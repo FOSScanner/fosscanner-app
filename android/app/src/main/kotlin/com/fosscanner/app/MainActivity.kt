@@ -1,11 +1,14 @@
 package com.fosscanner.app
 
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.provider.Settings
 import com.googlecode.leptonica.android.ReadFile
 import com.googlecode.tesseract.android.TessBaseAPI
 import com.googlecode.tesseract.android.TessPdfRenderer
@@ -26,6 +29,7 @@ class MainActivity : FlutterActivity() {
     private var executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
+    private var settingsChannel: MethodChannel? = null
     private var detached = AtomicBoolean(false)
     private val rendering = AtomicBoolean(false)
     private val cancellationRequested = AtomicBoolean(false)
@@ -39,6 +43,22 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         if (executor.isShutdown) executor = Executors.newSingleThreadExecutor()
         detached = AtomicBoolean(false)
+        settingsChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.fosscanner.app/settings")
+        settingsChannel?.setMethodCallHandler { call, result ->
+            if (call.method != "openAppSettings") {
+                result.notImplemented()
+            } else {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                try {
+                    startActivity(intent)
+                    result.success(true)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    result.success(false)
+                } catch (_: SecurityException) {
+                    result.success(false)
+                }
+            }
+        }
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.fosscanner.app/ocr")
         channel?.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -52,6 +72,8 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         detached.set(true)
+        settingsChannel?.setMethodCallHandler(null)
+        settingsChannel = null
         channel?.setMethodCallHandler(null)
         channel = null
         // Let the active native call finish and release its resources. Interrupting

@@ -57,6 +57,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'Android denial opens the app settings without another capture',
+    (tester) async {
+      const channel = MethodChannel('com.fosscanner.app/settings');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      picker.error = PlatformException(code: 'camera_access_denied');
+      await openCamera(tester);
+      await tester.tap(find.text('Open settings'));
+      await tester.pumpAndSettle();
+      expect(calls.single.method, 'openAppSettings');
+      expect(calls.single.arguments, isNull);
+      expect(picker.cameraCalls, 1);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     for (final code in ['camera_access_denied', 'camera_access_restricted']) {
       testWidgets(
@@ -77,6 +100,12 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('Retry'), findsNothing);
+          expect(
+            find.text('Open settings'),
+            platform == TargetPlatform.android && code == 'camera_access_denied'
+                ? findsOneWidget
+                : findsNothing,
+          );
           expect(find.textContaining('PRIVATE DETAILS'), findsNothing);
           expect(picker.cameraCalls, 1);
           await tester.tap(find.text('Import images'));
