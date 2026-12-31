@@ -35,6 +35,47 @@ class _DocumentCapacityException implements Exception {
 
 enum _PhotoIntakeResult { added, skipped, capacityReached, stopped }
 
+enum _ImageRejection {
+  unreadable('unreadable', 'Could not read this photo.'),
+  fileTooLarge(
+    'file too large',
+    'This image file is too large to process safely. Choose a file under '
+        '${maxEncodedImageBytes ~/ (1024 * 1024)} MB.',
+  ),
+  dimensions(
+    'unsupported size',
+    'This image is too small or has unsupported dimensions. '
+        'Choose another image, or resize a large image and try again.',
+  ),
+  memory(
+    'memory limit',
+    'This image needs too much temporary memory to process safely. '
+        'Remove pages or choose a smaller image.',
+  );
+
+  const _ImageRejection(this.reason, this.message);
+  final String reason;
+  final String message;
+}
+
+class _ImportReport {
+  final _counts = <_ImageRejection, int>{};
+
+  void record(_ImageRejection rejection) {
+    _counts.update(rejection, (count) => count + 1, ifAbsent: () => 1);
+  }
+
+  String? get summary {
+    if (_counts.isEmpty) return null;
+    final total = _counts.values.reduce((a, b) => a + b);
+    final reasons = _counts.entries.map(
+      (entry) => '${entry.value} ${entry.key.reason}',
+    );
+    final images = total == 1 ? 'image' : 'images';
+    return "$total $images couldn't be added: ${reasons.join(', ')}.";
+  }
+}
+
 enum _CameraRecovery { retry, gallery }
 
 /// Which exporter owns the running PDF generation, and therefore how a
@@ -348,16 +389,23 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
     return null;
   }
 
-  void _showDocumentLimit() => _showMessage(_documentLimitMessage);
+  void _showDocumentLimit([_ImportReport? report]) =>
+      _showMessageWithSummary(_documentLimitMessage, report);
 
-  void _showUnsupportedImageDimensions() {
-    _showMessage(
-      'This image is too small or has unsupported dimensions. '
-      'Choose another image, or resize a large image and try again.',
-    );
+  void _showMessageWithSummary(String message, _ImportReport? report) {
+    if (!mounted) return;
+    final summary = report?.summary;
+    _showMessage(summary == null ? message : '$message $summary');
   }
 
-  bool _tryAddPage(ScannedPage page, {required int documentGeneration}) {
+  void _showUnsupportedImageDimensions() =>
+      _showMessage(_ImageRejection.dimensions.message);
+
+  bool _tryAddPage(
+    ScannedPage page, {
+    required int documentGeneration,
+    _ImportReport? report,
+  }) {
     if (_isClearingDraft ||
         _isGeneratingPdf ||
         !mounted ||
@@ -369,7 +417,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
       currentPages: _pages.length,
       incomingBytes: 0,
     )) {
-      _showDocumentLimit();
+      _showDocumentLimit(report);
       return false;
     }
     setState(() => _pages.add(page));
@@ -491,6 +539,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
 
       final files =
           response.files ?? [if (response.file != null) response.file!];
+      final report = files.length > 1 ? _ImportReport() : null;
       for (var index = 0; index < files.length; index++) {
         if (!mounted) {
           for (final remaining in files.skip(index)) {
@@ -505,6 +554,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
           isBatchImport: files.length > 1,
           batchPosition: index + 1,
           batchCount: files.length,
+          report: report,
           deleteAfterRead: true,
           documentGeneration: documentGeneration,
         );
@@ -515,10 +565,11 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
           for (final remaining in files.skip(index + 1)) {
             await _deleteFileQuietly(remaining.path);
           }
-          if (result == _PhotoIntakeResult.stopped) _showImportStopped();
-          break;
+          if (result == _PhotoIntakeResult.stopped) _showImportStopped(report);
+          return;
         }
       }
+      _showImportSummary(report, documentGeneration);
     } catch (_) {
       _showMessage('Could not recover the interrupted image selection.');
     } finally {
@@ -647,12 +698,13 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
         maxHeight: maxPickerEdge,
         limit: maxDocumentPages - _pages.length,
       );
+      final report = photos.length > 1 ? _ImportReport() : null;
       for (var index = 0; index < photos.length; index++) {
         final photo = photos[index];
         if (_isClearingDraft) break;
         if (!_canStartImagePick) {
-          _showDocumentLimit();
-          break;
+          _showDocumentLimit(report);
+          return;
         }
         // Unlike camera capture, a gallery pick's path isn't reliably an
         // app-owned temp copy across platforms — don't risk deleting a file
@@ -663,15 +715,17 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
           isBatchImport: photos.length > 1,
           batchPosition: index + 1,
           batchCount: photos.length,
+          report: report,
           deleteAfterRead: false,
           documentGeneration: documentGeneration,
         );
         if (result == _PhotoIntakeResult.stopped) {
-          _showImportStopped();
-          break;
+          _showImportStopped(report);
+          return;
         }
-        if (result == _PhotoIntakeResult.capacityReached) break;
+        if (result == _PhotoIntakeResult.capacityReached) return;
       }
+      _showImportSummary(report, documentGeneration);
     } catch (_) {
       _showMessage('Could not open the photo gallery.');
     } finally {
@@ -679,11 +733,16 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
     }
   }
 
-  void _showImportStopped() {
-    if (!mounted) return;
-    _showMessage(
+  void _showImportSummary(_ImportReport? report, int documentGeneration) {
+    if (!mounted || documentGeneration != _documentGeneration) return;
+    if (report?.summary case final summary?) _showMessage(summary);
+  }
+
+  void _showImportStopped(_ImportReport? report) {
+    _showMessageWithSummary(
       'Import stopped. Pages already added were kept; the remaining images '
       'were not added.',
+      report,
     );
   }
 
@@ -723,9 +782,21 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
     bool isBatchImport = false,
     int? batchPosition,
     int? batchCount,
+    _ImportReport? report,
     required bool deleteAfterRead,
     required int documentGeneration,
   }) async {
+    _PhotoIntakeResult reject(_ImageRejection rejection) {
+      if (mounted && documentGeneration == _documentGeneration) {
+        if (report == null) {
+          _showMessage(rejection.message);
+        } else {
+          report.record(rejection);
+        }
+      }
+      return _PhotoIntakeResult.skipped;
+    }
+
     if (_isClearingDraft || documentGeneration != _documentGeneration) {
       if (deleteAfterRead) await _deleteFileQuietly(photo.path);
       return _PhotoIntakeResult.skipped;
@@ -764,17 +835,12 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
         }
       }
     } on _DocumentCapacityException {
-      _showDocumentLimit();
+      _showDocumentLimit(report);
       return _PhotoIntakeResult.capacityReached;
     } on EncodedImageTooLargeError {
-      _showMessage(
-        'This image file is too large to process safely. Choose a file under '
-        '${maxEncodedImageBytes ~/ (1024 * 1024)} MB.',
-      );
-      return _PhotoIntakeResult.skipped;
+      return reject(_ImageRejection.fileTooLarge);
     } catch (_) {
-      _showMessage('Could not read this photo.');
-      return _PhotoIntakeResult.skipped;
+      return reject(_ImageRejection.unreadable);
     }
 
     if (_isClearingDraft || documentGeneration != _documentGeneration) {
@@ -785,7 +851,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
       currentPages: _pages.length,
       incomingBytes: bytes.length,
     )) {
-      _showDocumentLimit();
+      _showDocumentLimit(report);
       return _PhotoIntakeResult.capacityReached;
     }
 
@@ -794,11 +860,9 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
       imageSize = await readEncodedImageSize(bytes);
       validateSourceImageSize(imageSize);
     } on UnsupportedError {
-      _showUnsupportedImageDimensions();
-      return _PhotoIntakeResult.skipped;
+      return reject(_ImageRejection.dimensions);
     } catch (_) {
-      _showMessage('Could not read this photo.');
-      return _PhotoIntakeResult.skipped;
+      return reject(_ImageRejection.unreadable);
     }
     if (!mounted ||
         _isClearingDraft ||
@@ -811,11 +875,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
       encodedBytes: bytes.length,
       size: imageSize,
     )) {
-      _showMessage(
-        'This image needs too much temporary memory to process safely. '
-        'Remove pages or choose a smaller image.',
-      );
-      return _PhotoIntakeResult.skipped;
+      return reject(_ImageRejection.memory);
     }
 
     var stopRequested = false;
@@ -838,7 +898,11 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
         documentGeneration != _documentGeneration) {
       return _PhotoIntakeResult.skipped;
     }
-    return _tryAddPage(result, documentGeneration: documentGeneration)
+    return _tryAddPage(
+          result,
+          documentGeneration: documentGeneration,
+          report: report,
+        )
         ? _PhotoIntakeResult.added
         : _PhotoIntakeResult.capacityReached;
   }
