@@ -10,7 +10,44 @@ The original v1.6.0 APK cannot serve as that reference.
 The [original request](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61941)
 was closed under the six-month maintenance policy. Use the
 [resubmission draft](submission.md) to prepare a fresh review with a current
-release. The instructions below document the historical candidate.
+release.
+
+## Verify a published ARM64 APK
+
+Start from a clean checkout of the release tag without signing credentials. Download its signed
+`app-arm64-v8a-release.apk` to a separate directory and set `signed` to the
+absolute path. Use the image pinned by the tag's
+[ARM64 workflow](../../.github/workflows/arm64-build.yml). The build fetches
+the pinned sources and runs the F-Droid scanner. No signing key is needed.
+
+```bash
+set -euo pipefail
+output=$(mktemp -d)
+image=$(awk '/registry.gitlab.com\/fdroid\/fdroidserver@sha256:/ {print $1}' .github/workflows/arm64-build.yml)
+docker run --rm -v "$PWD:/source:ro" -v "$output:/output" -v "$signed:/signed.apk:ro" \
+  --entrypoint bash "$image" -ec '
+    source /etc/profile.d/bsenv.sh
+    bash /source/tool/build_release_arm64.sh "$1"
+    python3 - <<PY
+import sys
+sys.path.insert(0, "/home/vagrant/fdroidserver/fdroidserver")
+import apksigcopier
+apksigcopier.do_copy(
+    "/signed.apk", "/output/unsigned-arm64.apk", "/output/reconstructed.apk",
+    v1_only=None, exclude=apksigcopier.exclude_meta,
+)
+PY
+    "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs /output/reconstructed.apk
+    cmp /signed.apk /output/reconstructed.apk
+  ' verify "$(git rev-parse HEAD)"
+sha256sum "$signed" "$output/reconstructed.apk"
+```
+
+Compare the certificate with `AllowedAPKSigningKeys` in the generated YAML.
+The signature check and byte comparison must both pass. Retain the output
+and build log with the release revision. F-Droid still needs its own build.
+
+## Historical v1.6.0 candidate
 
 For testing the original candidate, copy `metadata/` and
 `srclibs/` into a disposable, current `fdroiddata` checkout; reuse its existing
@@ -31,9 +68,7 @@ upstream keystore or debug signing should be used.
 `d6b11d09611ed5ee94ad7932a5c588e018e67778` on
 `build/fdroid-v1.6.0-candidate`. It is based on immutable v1.6.0 and includes the
 unsigned-build option, corrected store metadata and native attribution fix.
-It is not a new release tag or an assertion of device acceptance. The normal
-upstream preparation PR still targets `dev` without importing release-only
-version commits.
+The source revision was a packaging candidate for review.
 
 **Why the patch:** the recipe patch removes the JitPack repository/dependency
 and selects the `standard` (non-OpenMP) OCR library from source. OpenCV and KleidiCV are supplied as extracted sources,
@@ -65,7 +100,6 @@ F-Droid signing and official signed-device acceptance remain separate gates.
 
 For a first inclusion, use the upstream [contribution guide](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md)
 and [new-app MR checklist](https://gitlab.com/fdroid/fdroiddata/-/blob/master/.gitlab/merge_request_templates/Default.md).
-The
-`fdroiddata` CI build job uses its `buildserver-trixie` Docker image. A branch
+The `fdroiddata` CI build job uses its `buildserver-trixie` Docker image. A branch
 pipeline in an authorized public fork can test the recipe before opening the
 inclusion MR. Neither step is necessary to run local metadata checks.
