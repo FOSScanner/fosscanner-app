@@ -844,8 +844,8 @@ void main() {
       expect(identical(inspectedBytes, sharedRetainedBytes), isTrue);
       expect(
         find.text(
-          'This image needs too much temporary memory to process safely. '
-          'Remove pages or choose a smaller image.',
+          "This page can't be edited while the document is this large. "
+          'Remove some pages and try again.',
         ),
         findsOneWidget,
       );

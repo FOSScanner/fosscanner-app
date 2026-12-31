@@ -357,13 +357,6 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
     );
   }
 
-  void _showImageProcessingMemoryLimit() {
-    _showMessage(
-      'This image needs too much temporary memory to process safely. '
-      'Remove pages or choose a smaller image.',
-    );
-  }
-
   bool _tryAddPage(ScannedPage page, {required int documentGeneration}) {
     if (_isClearingDraft ||
         _isGeneratingPdf ||
@@ -818,7 +811,10 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
       encodedBytes: bytes.length,
       size: imageSize,
     )) {
-      _showImageProcessingMemoryLimit();
+      _showMessage(
+        'This image needs too much temporary memory to process safely. '
+        'Remove pages or choose a smaller image.',
+      );
       return _PhotoIntakeResult.skipped;
     }
 
@@ -912,7 +908,10 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
         encodedBytes: 0,
         size: imageSize,
       )) {
-        _showImageProcessingMemoryLimit();
+        _showMessage(
+          "This page can't be edited while the document is this large. "
+          'Remove some pages and try again.',
+        );
         return;
       }
 

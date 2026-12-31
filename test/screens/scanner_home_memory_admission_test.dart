@@ -7,6 +7,7 @@ import 'package:fosscanner/models/scanned_page.dart';
 import 'package:fosscanner/screens/corner_adjust_screen.dart';
 import 'package:fosscanner/screens/scanner_home_page.dart';
 import 'package:fosscanner/services/draft_store.dart';
+import 'package:fosscanner/services/image_metadata.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
@@ -417,6 +418,43 @@ void main() {
     expect(operations.previewCalls, 0);
   });
 
+  const editLimitMessage =
+      "This page can't be edited while the document is this large. "
+      'Remove some pages and try again.';
+
+  for (final extraBytes in [0, 1]) {
+    testWidgets('edit admission at the working set limit + $extraBytes bytes', (
+      tester,
+    ) async {
+      const size = Size(4000, 5000);
+      final budget =
+          maxImageProcessingWorkingSetBytes - estimateDecodedOpenCvBytes(size);
+      final allocation = Uint8List(budget + extraBytes);
+      allocation.setRange(0, imageBytes.length, imageBytes);
+      final bytes = Uint8List.sublistView(allocation, 0, imageBytes.length);
+      await pumpHome(
+        tester,
+        pages: [
+          ScannedPage(
+            originalBytes: bytes,
+            processedBytes: bytes,
+            corners: const [],
+          ),
+        ],
+        sourceSize: size,
+      );
+      await editFirstPage(tester);
+      expect(
+        find.text(editLimitMessage),
+        extraBytes == 0 ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.byType(CornerAdjustScreen),
+        extraBytes == 0 ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
   testWidgets('Undo-held images remain in the processing budget', (
     tester,
   ) async {
@@ -432,12 +470,12 @@ void main() {
     await tester.pumpAndSettle();
     await editFirstPage(tester);
     expect(operations.previewCalls, 0);
-    expect(find.textContaining('too much temporary memory'), findsNothing);
+    expect(find.text(editLimitMessage), findsNothing);
     expect(find.byType(CornerAdjustScreen), findsNothing);
     expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.textContaining('too much temporary memory'), findsOneWidget);
+    expect(find.text(editLimitMessage), findsOneWidget);
   });
 
   testWidgets('dismissing Undo releases image-processing headroom', (
@@ -488,10 +526,7 @@ void main() {
         await tester.pumpAndSettle();
         await editFirstPage(tester);
         expect(operations.previewCalls, 0);
-        expect(
-          find.textContaining('too much temporary memory'),
-          findsOneWidget,
-        );
+        expect(find.text(editLimitMessage), findsOneWidget);
 
         final pending = store.pendingSave!;
         store.pendingSave = null;
