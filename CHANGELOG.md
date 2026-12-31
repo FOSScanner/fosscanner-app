@@ -8,10 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [1.6.2](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.1...v1.6.2) (2026-12-31)
 
 
-### Bug Fixes
+### Android
 
-* **release:** restore Android APK publication with the pinned buildserver manifest ([2cdde09](https://github.com/FOSScanner/fosscanner-app/commit/2cdde09a072d4b442802ec0c14fd0cba4607021f))
-* **release:** restore Android APK publication with the pinned buildserver manifest ([014cb74](https://github.com/FOSScanner/fosscanner-app/commit/014cb74b8b5f90904dae06716af46742b92f7f10))
+* Fixed the Android release workflow after the v1.6.1 APK upload failed.
+* Includes the updated launcher and About icons, native library notices and the Obtainium installation link from v1.6.1.
 
 ## [1.6.1](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.0...v1.6.1) (2026-12-30)
 
