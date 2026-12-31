@@ -60,6 +60,7 @@ git -C "$fdroidserver" fetch --depth=1 https://gitlab.com/fdroid/fdroidserver.gi
 git -C "$fdroidserver" checkout -q --detach FETCH_HEAD
 chown -R vagrant:vagrant "$home_vagrant"
 sudo -u vagrant env HOME="$home_vagrant" GRADLE_USER_HOME="$home_vagrant/.gradle" \
+    ANDROID_HOME="$ANDROID_HOME" ANDROID_SDK_ROOT="$ANDROID_HOME" \
     PATH="$fdroidserver:$PATH" PYTHONPATH="$fdroidserver:$fdroidserver/examples" \
     "$fdroidserver/fdroid" build --test --on-server --refresh-scanner --scan-binary \
     --no-tarball "$app:$code"
