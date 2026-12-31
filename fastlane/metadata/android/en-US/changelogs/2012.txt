@@ -1,0 +1,1 @@
+Updated the app icon and About dialog, added native library notices, and clarified local draft retention. The ARM64 build now uses the F-Droid packaging recipe.
