@@ -47,6 +47,23 @@ Compare the certificate with `AllowedAPKSigningKeys` in the generated YAML.
 The signature check and byte comparison must both pass. Retain the output
 and build log with the release revision. F-Droid still needs its own build.
 
+### Local verification of v1.6.3
+
+On December 31, 2026, a clean build of
+[v1.6.3](https://github.com/FOSScanner/fosscanner-app/releases/tag/v1.6.3)
+at `606ecd21e371c5e79f238a5f477b2eeda219b10b` passed the F-Droid source
+and binary scans for `com.fosscanner.app:2014`. The unsigned ARM64 APK
+passed the 16 KiB alignment check. Copying the published signature with
+`apksigcopier` produced a valid APK that matched the GitHub download byte
+for byte. The certificate matched the release metadata.
+
+| Input or result | SHA-256 |
+| --- | --- |
+| Buildserver image | `dee12d536b891127ee984a699ce6542486f652b740f9f8ed56a9fa5b9c8a2bf2` |
+| Unsigned ARM64 APK | `a54c9dce9c958f0a4b2e7da4a79c1295c55fa3f5809fd310104a17facfe1d273` |
+| Reconstructed and published ARM64 APKs | `a8ab236a4f646d6db55bdeba4963e56363d222b43f84aee8a02fd07c37bd284c` |
+| Signing certificate | `b932b6bcc32585c3ae6e199f3b1ccb5e92fe5ff5ef3feaebff05f858d7a68ff5` |
+
 ## Historical v1.6.0 candidate
 
 For testing the original candidate, copy `metadata/` and
