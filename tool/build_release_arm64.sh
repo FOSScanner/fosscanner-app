@@ -39,7 +39,17 @@ for spec in recipe["Builds"][0]["srclibs"]:
     library = yaml.safe_load(Path("srclibs", name + ".yml").read_text())
     directory = Path("build/srclib", name)
     subprocess.run(["git", "init", "-q", directory], check=True)
-    subprocess.run(["git", "-C", directory, "fetch", "--depth=1", library["Repo"], revision], check=True)
+    subprocess.run(["git", "-C", directory, "remote", "add", "origin", library["Repo"]], check=True)
+    # Flutter derives the SDK version from the release tag in its Git checkout.
+    ref = revision
+    if name == "flutter":
+        tag = "refs/tags/" + Path("/source/.flutter-version").read_text().strip()
+        ref = f"{tag}:{tag}"
+    subprocess.run(["git", "-C", directory, "fetch", "--depth=1", "origin", ref], check=True)
+    if name == "flutter":
+        tagged = subprocess.check_output(["git", "-C", directory, "rev-parse", tag + "^{commit}"], text=True)
+        if tagged.strip() != revision:
+            raise SystemExit("Flutter tag does not match the pinned revision")
     subprocess.run(["git", "-C", directory, "checkout", "-q", "--detach", revision], check=True)
 PY
 
