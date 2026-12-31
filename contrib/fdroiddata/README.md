@@ -7,6 +7,11 @@ sets the actual release commit and version, builds the unsigned APK, and adds
 the signed GitHub reference and certificate fingerprint to the review metadata.
 The original v1.6.0 APK cannot serve as that reference.
 
+The [original request](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61941)
+was closed under the six-month maintenance policy. Use the
+[resubmission draft](submission.md) to prepare a fresh review with a current
+release. The instructions below document the historical candidate.
+
 For testing the original candidate, copy `metadata/` and
 `srclibs/` into a disposable, current `fdroiddata` checkout; reuse its existing
 `flutter` and `opencv` srclibs. From that checkout:
@@ -60,8 +65,7 @@ F-Droid signing and official signed-device acceptance remain separate gates.
 
 For a first inclusion, use the upstream [contribution guide](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md)
 and [new-app MR checklist](https://gitlab.com/fdroid/fdroiddata/-/blob/master/.gitlab/merge_request_templates/Default.md).
-A [draft MR description](submission.md) explains the pinned libraries, signing
-choice, and local evidence without marking untested gates complete. The
+The
 `fdroiddata` CI build job uses its `buildserver-trixie` Docker image. A branch
 pipeline in an authorized public fork can test the recipe before opening the
 inclusion MR. Neither step is necessary to run local metadata checks.
