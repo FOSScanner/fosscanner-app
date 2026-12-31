@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.6.2](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.1...v1.6.2) (2026-12-31)
+
+
+### Android
+
+* Fixed the Android release workflow after the v1.6.1 APK upload failed.
+* Includes the updated launcher and About icons, native library notices and the Obtainium installation link from v1.6.1.
+
 ## [1.6.1](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.0...v1.6.1) (2026-12-30)
 
 
