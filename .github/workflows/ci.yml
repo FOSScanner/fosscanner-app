@@ -21,6 +21,7 @@ jobs:
 
       - run: flutter pub get
       - run: flutter analyze
+      - run: dart format --output=none --set-exit-if-changed lib test
       - run: python3 -m unittest discover -s test/tool -p '*_test.py'
       - run: flutter test
 
@@ -52,6 +53,8 @@ jobs:
         with:
           flutter-version: '3.44.0'
       - run: flutter build apk --debug --target-platform android-arm64
+      - name: Run Kotlin unit tests
+        run: cd android && ./gradlew :app:testDebugUnitTest
       - name: Check unsigned F-Droid build and upstream signing guard
         run: bash tool/check_fdroid_build.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

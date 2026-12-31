@@ -704,6 +704,14 @@ void main() {
       commands.where((run) => run.contains('flutter analyze')),
       hasLength(1),
     );
+    expect(
+      commands,
+      contains('dart format --output=none --set-exit-if-changed lib test'),
+    );
+    expect(
+      commands,
+      contains('cd android && ./gradlew :app:testDebugUnitTest'),
+    );
   });
 
   test('Dependabot covers Docker dependencies', () {
