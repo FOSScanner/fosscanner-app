@@ -1129,7 +1129,6 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
   Future<ShareResult> _sharePdfBytes(
     Uint8List pdfBytes, {
     required String fileName,
-    required String message,
     required Rect? shareOrigin,
   }) {
     return _sharePlus.share(
@@ -1138,7 +1137,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
           XFile.fromData(pdfBytes, name: fileName, mimeType: 'application/pdf'),
         ],
         fileNameOverrides: [fileName],
-        text: message,
+        subject: fileName,
         sharePositionOrigin: shareOrigin,
         downloadFallbackEnabled: true,
       ),
@@ -1239,9 +1238,6 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
       await _sharePdfBytes(
         pdf.bytes,
         fileName: '${prefix}_${DateTime.now().millisecondsSinceEpoch}.pdf',
-        message: pdf.searchable
-            ? 'Searchable document scanned with FOSScanner'
-            : 'Document scanned with FOSScanner',
         shareOrigin: shareOrigin,
       );
     } catch (error) {
