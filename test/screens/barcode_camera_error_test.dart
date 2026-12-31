@@ -58,6 +58,7 @@ void main() {
   testWidgets('only a gallery miss shows feedback and controls have labels', (
     tester,
   ) async {
+    camera.failureCode = null;
     await tester.pumpWidget(const MaterialApp(home: BarcodeScanScreen()));
     await finishCameraAttempt(tester, camera);
     final reader = tester.widget<ReaderWidget>(find.byType(ReaderWidget));
