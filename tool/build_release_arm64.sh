@@ -25,6 +25,24 @@ cp /source/contrib/fdroiddata/srclibs/*.yml srclibs/
 printf 'RepoType: git\nRepo: https://github.com/flutter/flutter.git\n' > srclibs/flutter.yml
 printf 'RepoType: git\nRepo: https://github.com/opencv/opencv.git\n' > srclibs/opencv.yml
 
+# fdroid build --on-server prepares existing srclibs but skips their checkout.
+# Fetch the exact revisions from the recipe before handing control to fdroid.
+python3 - "metadata/$app.yml" <<'PY'
+from pathlib import Path
+import subprocess
+import sys
+import yaml
+
+recipe = yaml.safe_load(Path(sys.argv[1]).read_text())
+for spec in recipe["Builds"][0]["srclibs"]:
+    name, revision = spec.split("@")
+    library = yaml.safe_load(Path("srclibs", name + ".yml").read_text())
+    directory = Path("build/srclib", name)
+    subprocess.run(["git", "init", "-q", directory], check=True)
+    subprocess.run(["git", "-C", directory, "fetch", "--depth=1", library["Repo"], revision], check=True)
+    subprocess.run(["git", "-C", directory, "checkout", "-q", "--detach", revision], check=True)
+PY
+
 sdkmanager platform-tools 'build-tools;31.0.0'
 git init -q "$fdroidserver"
 git -C "$fdroidserver" fetch --depth=1 https://gitlab.com/fdroid/fdroidserver.git \
