@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.6.2](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.1...v1.6.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **release:** restore Android APK publication with the pinned buildserver manifest ([2cdde09](https://github.com/FOSScanner/fosscanner-app/commit/2cdde09a072d4b442802ec0c14fd0cba4607021f))
+* **release:** restore Android APK publication with the pinned buildserver manifest ([014cb74](https://github.com/FOSScanner/fosscanner-app/commit/014cb74b8b5f90904dae06716af46742b92f7f10))
+
 ## [1.6.1](https://github.com/FOSScanner/fosscanner-app/compare/v1.6.0...v1.6.1) (2026-12-30)
 
 
