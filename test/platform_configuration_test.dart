@@ -290,7 +290,7 @@ void main() {
         },
         'softprops/action-gh-release': {
           'v2': '3bb12739c298aeb8a4eeaf626c5b8d85266b0e65',
-          'v3.0.5': '88b783939ccdbabad21b9a37510aed7fad5f2e60',
+          'v3.1.0': 'b8fc24e13ab96efed5a0dd7ec0e96411a26065e3',
         },
         'actions/attest-build-provenance': {
           'v3': '43d14bc2b83dec42d39ecae14e916627a18bb661',
