@@ -9,56 +9,43 @@ Android, searchable text is opt-in and uses a bundled Latin OCR model; documents
 do not need to leave the device for recognition. The large model is one reason
 the recipe produces an ARM64 split rather than a universal APK.
 
-**UI examples at the pinned candidate:** [multi-page document](https://github.com/FOSScanner/fosscanner-app/blob/d6b11d09611ed5ee94ad7932a5c588e018e67778/docs/screenshots/ui-home-pages.png),
-[crop and adjustment](https://github.com/FOSScanner/fosscanner-app/blob/d6b11d09611ed5ee94ad7932a5c588e018e67778/docs/screenshots/ui-adjust-appearance.png),
-[PDF options](https://github.com/FOSScanner/fosscanner-app/blob/d6b11d09611ed5ee94ad7932a5c588e018e67778/docs/screenshots/ui-export-options.png).
-These are synthetic Flutter renders, not evidence of camera or OCR behavior.
+**Public maintenance.** Development began on August 4, 2026.
+[The first submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61941)
+was closed under the [six-month policy](https://f-droid.org/docs/Inclusion_Policy/).
+The six-month point is February 4, 2027. Verify the policy and the project's
+maintenance history before submitting a fresh request.
 
-**Proposed build:** `com.fosscanner.app:2011`, pinned packaging candidate
-`d6b11d09611ed5ee94ad7932a5c588e018e67778`, based on upstream `v1.6.0` with
-unsigned packaging, native attribution and store-metadata corrections. This is
-not a new release tag. Use F-Droid signing. The upstream
-GitHub certificate is not shared and direct updates between channels are not
-supported. Upstream-signature reproducibility has not been established.
+**Build reference.** Use the latest validated release and its matching
+`fdroid-metadata` artifact. For example, [v1.6.3](https://github.com/FOSScanner/fosscanner-app/releases/tag/v1.6.3)
+uses `com.fosscanner.app:2014`, ARM64, and commit
+`606ecd21e371c5e79f238a5f477b2eeda219b10b`. Its
+[release workflow](https://github.com/FOSScanner/fosscanner-app/actions/runs/52954226635)
+generated the recipe with `Binaries` and `AllowedAPKSigningKeys`. F-Droid
+can use the upstream signature after independently reproducing the APK.
+GitHub and Obtainium distribute the same signed files.
 
-**Packaging choices for reviewers:** The candidate has no native-source Git
-submodules. The patch and pinned source libraries replace the upstream JitPack
-OCR binary and the OpenCV build-time download.
-The two proposed srclib definitions are an exception to the MR template's
-preference for upstream submodules, not a change to F-Droid's policy. If the
-packagers require submodules, prepare a new upstream revision. Automatic update
-checks use tags; build recipe updates remain manual pending native input review.
+**Native sources.** The patch replaces the JitPack OCR binary with a source
+build. The recipe pins Flutter, OpenCV, KleidiCV and Tesseract4Android using
+srclibs. Review the library pins and scanner cleanup paths on each update.
+Tag checks are enabled and recipe updates are manual.
 
-**Review gates:** The complete local F-Droid build and scans passed for this
-pinned candidate. APK SHA-256:
-`c4f52ebac3f3cff8969aa36648f5e12dc5ce4c70fabd99774db8e68ab59b289b`.
-Native/engine notice, permission and alignment checks passed; see
-`docs/releases/fdroid-attribution-fix.md`. These are not a hosted fdroiddata
-pipeline result. Attach the build job URL and inspect its actual APK
-before marking the pipeline item complete. Confirm asset attributions and store
-copy, including the post-share draft wording in the pinned candidate. Do not claim
-that an official F-Droid-signed APK or same-channel upgrade test exists yet.
+**Before submitting**
 
-**Local device acceptance:** The exact candidate with a throwaway test signature
-was installed in an explicitly authorized main profile on a Redmi Note 13 Pro 5G,
-Android 16/API 36, 4 KiB pages. Reviewed recording frames cover camera
-cancellation/capture, adjustment, page addition and Clear all. The operator
-reports successful offline searchable OCR on a second input, gallery/multipage
-export, recovery/Delete/Undo, barcode scanning, licenses, large text, landscape,
-TalkBack and export cancellation. A monitor-photo sample produced an unusable
-OCR text layer; desktop reproduction supports an input/segmentation limitation,
-not a demonstrated universal OCR failure or a completed fix. Detailed evidence
-and untested cases are in the upstream preparation work's
-`docs/releases/fdroid-device-acceptance.md` (not part of the pinned candidate).
-API 28, 16 KiB runtime and official-signature acceptance remain unverified.
+- [ ] Replace the example revision, version and APK details with those of the
+  selected release. Confirm the certificate against the ARM64 download.
+- [ ] Copy the generated YAML and the matching patch and srclibs from that
+  tag. Check the current template for ABI and source requirements.
+- [ ] Run metadata lint, source and binary scans, and the fork build. Link
+  the new pipeline and record its APK hash and signature verification.
+- [ ] Check the store text, screenshots, icon, license notices and changelog
+  for the selected version. Record device results for the actual APK.
+- [ ] Complete the live checklist and request review of any unresolved
+  packaging choices.
 
-**Packaging refresh:** Current fdroiddata metadata lint, canonical formatting,
-YAML and repository-redirect checks pass. The existing unsigned APK also passed
-a refreshed binary scan; this is not a new complete build or hosted pipeline.
-The example-cleanup command was rewritten as an equivalent explicit package
-loop for canonical formatting; fixture checks confirm the same nine deletions
-without deleting runtime sources or unlisted packages. See
-`docs/releases/fdroid-packaging-refresh.md` in the upstream preparation work.
+The [device report](../../docs/releases/fdroid-device-acceptance.md) covers
+the earlier 1.6.0 candidate with a temporary signature. It records an OCR
+failure on a monitor photo and remaining device coverage gaps. Keep that
+evidence separate from tests of the selected release.
 
 Upstream coordination: [readiness #213](https://github.com/FOSScanner/fosscanner-app/issues/213),
 [packaging #210](https://github.com/FOSScanner/fosscanner-app/issues/210),

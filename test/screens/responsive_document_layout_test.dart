@@ -47,6 +47,38 @@ void main() {
     ],
   );
 
+  testWidgets(
+    'thumbnail decode follows display density with bounded variants',
+    (tester) async {
+      const layout = LayoutConfiguration('tablet', Size(1200, 800));
+      layout.apply(tester);
+      await tester.pumpWidget(layout.wrap(home(1)));
+      final thumbnail = find.descendant(
+        of: find.byType(Card),
+        matching: find.byType(Image),
+      );
+      final edges = <int>{};
+      for (final density in [1.0, 2.0, 2.5, 3.0, 3.1, 4.0, 5.0]) {
+        tester.view.devicePixelRatio = density;
+        tester.view.physicalSize = layout.size * density;
+        await tester.pumpAndSettle();
+        final provider = tester.widget<Image>(thumbnail).image as ResizeImage;
+        final edge = provider.width!;
+        edges.add(edge);
+        expect(edge, inInclusiveRange(512, 1024));
+        expect(edge % 128, 0);
+        expect(provider.height, edge);
+        expect(provider.policy, ResizeImagePolicy.fit);
+        expect(provider.allowUpscaling, isFalse);
+        final physicalEdge = tester.getSize(thumbnail).longestSide * density;
+        expect(edge, greaterThanOrEqualTo(physicalEdge.clamp(0, 1024)));
+      }
+      expect(edges.first, 512);
+      expect(edges.last, 1024);
+      expect(edges.length, lessThanOrEqualTo(5));
+    },
+  );
+
   for (final layout in responsiveLayouts) {
     testWidgets('last page controls clear the camera on ${layout.name}', (
       tester,
