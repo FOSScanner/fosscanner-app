@@ -276,7 +276,7 @@ void main() {
           'v7.0.1': '3d3c42e5aac5ba805825da76410c181273ba90b1',
         },
         'subosito/flutter-action': {
-          'v2': '1a449444c387b1966244ae4d4f8c696479add0b2',
+          'v2.24.0': '65e5822761c45b7f5db6a348c78e39e77e3ff2dc',
         },
         'actions/upload-artifact': {
           'v4': 'ea165f8d65b6e75b540449e92b4886f43607fa02',
