@@ -21,10 +21,8 @@ No account, no cloud processing, no tracking.
 
 </div>
 
-> **Development preview:** this README describes the current source, including
-> UI changes being prepared for the next release. The latest published APK may
-> look different. Check the [release notes](https://github.com/FOSScanner/fosscanner-app/releases)
-> for what is available to download.
+> This guide follows the current source. For the features in your installed
+> version, see the [release notes](https://github.com/FOSScanner/fosscanner-app/releases).
 
 ## A simple scanning workflow
 
