@@ -15,15 +15,14 @@ No account, no cloud processing, no tracking.
 [![Latest release](https://img.shields.io/github/v/release/FOSScanner/fosscanner-app?label=release)](https://github.com/FOSScanner/fosscanner-app/releases/latest)
 
 [**Download Android APK**](https://github.com/FOSScanner/fosscanner-app/releases/latest) ·
+[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FFOSScanner%2Ffosscanner-app) ·
 [Report an issue](https://github.com/FOSScanner/fosscanner-app/issues) ·
 [Contribute](CONTRIBUTING.md)
 
 </div>
 
-> **Development preview:** this README describes the current source, including
-> UI changes being prepared for the next release. The latest published APK may
-> look different. Check the [release notes](https://github.com/FOSScanner/fosscanner-app/releases)
-> for what is available to download.
+> This guide follows the current source. For the features in your installed
+> version, see the [release notes](https://github.com/FOSScanner/fosscanner-app/releases).
 
 ## A simple scanning workflow
 
@@ -105,6 +104,11 @@ you can inspect the destination hostname before choosing to open the browser.
 ## Install
 
 ### Android
+
+With [Obtainium](https://github.com/ImranR98/Obtainium) installed, [add FOSScanner](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FFOSScanner%2Ffosscanner-app)
+to install and track updates from our GitHub releases. If prompted, choose
+the APK for your device below. You can also paste
+`https://github.com/FOSScanner/fosscanner-app` into Obtainium's Add App screen.
 
 Download an APK from the [latest release's assets](https://github.com/FOSScanner/fosscanner-app/releases/latest):
 
@@ -233,7 +237,7 @@ downloads those same GitHub APKs. The workflow saves matching metadata with the
 release commit and certificate fingerprint for F-Droid review.
 
 The [F-Droid submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61941)
-is on hold pending verification of a new signed release. F-Droid must reproduce
+was closed under the six-month maintenance policy. For future inclusion, F-Droid must reproduce
 the APK and verify the upstream signature before users can switch channels in
 place. Export drafts before uninstalling, since uninstalling removes local data.
 

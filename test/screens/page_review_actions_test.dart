@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
 import 'package:fosscanner/models/scanned_page.dart';
 import 'package:fosscanner/screens/corner_adjust_screen.dart';
 import 'package:fosscanner/screens/scanner_home_page.dart';
 import 'package:fosscanner/widgets/corner_overlay.dart';
+
+import '../support/worker_isolates.dart';
 
 const _skipNotice =
     'Skip this image only. Any remaining images will still be reviewed.';
@@ -273,6 +276,57 @@ void main() {
   );
 
   testWidgets(
+    'mixed gallery intake reports each failure once and excludes skipped pages',
+    (tester) async {
+      final tiny = File('${directory.path}/tiny.png')
+        ..writeAsBytesSync(img.encodePng(img.Image(width: 2, height: 2)));
+      final invalid = File('${directory.path}/invalid.txt')
+        ..writeAsStringSync('not an image');
+      final original = photo('valid');
+      picker.galleryPhotos = [
+        XFile(tiny.path),
+        XFile(invalid.path),
+        XFile(tiny.path),
+        XFile(original.path),
+      ];
+      await pumpHome(tester);
+      await tester.tap(find.byTooltip('Import from gallery'));
+      await waitForEditor(tester);
+      expect(find.text('Image 4 of 4'), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      await tester.tap(find.text('Skip image'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(
+        find.text(
+          "3 images couldn't be added: 2 unsupported size, 1 unreadable.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(Card), findsNothing);
+      expect(
+        [tiny, invalid, original].every((file) => file.existsSync()),
+        isTrue,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'a single unreadable image keeps its specific message',
+    (tester) async {
+      final invalid = File('${directory.path}/invalid.txt')
+        ..writeAsStringSync('not an image');
+      picker.galleryPhotos = [XFile(invalid.path)];
+      await pumpHome(tester);
+      await tester.tap(find.byTooltip('Import from gallery'));
+      await pumpUntilFound(tester, find.text('Could not read this photo.'));
+      expect(invalid.existsSync(), isTrue);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
     'skipping every selected image adds no pages and releases intake',
     (tester) async {
       picker.galleryPhotos = [
@@ -373,6 +427,26 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.android),
     );
   }
+
+  testWidgets(
+    'recovered batch reports unreadable files and removes their cached copies',
+    (tester) async {
+      final files = [
+        for (final name in ['first', 'second'])
+          File('${directory.path}/$name.txt')
+            ..writeAsStringSync('not an image'),
+      ];
+      picker.recoveredPhotos = files.map((file) => XFile(file.path)).toList();
+      await pumpHome(tester);
+      await pumpUntilFound(
+        tester,
+        find.text("2 images couldn't be added: 2 unreadable."),
+      );
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(files.every((file) => !file.existsSync()), isTrue);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   IconButton stopButton(WidgetTester tester) => tester.widget<IconButton>(
     find.widgetWithIcon(IconButton, Icons.stop_circle_outlined),

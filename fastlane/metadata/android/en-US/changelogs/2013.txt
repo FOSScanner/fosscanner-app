@@ -1,0 +1,1 @@
+Updated the app icon and About dialog, added native library notices, and clarified local draft retention. Restored Android APK publishing.

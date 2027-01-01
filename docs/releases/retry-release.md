@@ -15,6 +15,14 @@ That secret must grant Contents read/write access to this repository.
 
 ## Recovery procedure
 
+The release environment currently accepts version tags only. A dispatch from
+main can pass preflight but cannot publish under that policy. For v1.6.1 the
+original workflow referenced an unavailable buildserver image. The corrected
+workflow on main requires a new patch release through Release Please. Keep the
+existing tag intact and use the new tag's push workflow.
+
+The following historical procedure requires an environment that permits main.
+
 1. Merge the workflow correction onto `main`. Rerunning the old failed job uses
    the old workflow and does not apply this fix.
 2. Dispatch the corrected workflow from `main` for the existing tag:
