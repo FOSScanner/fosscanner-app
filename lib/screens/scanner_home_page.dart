@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/scanned_page.dart';
+import '../services/android_gallery_cache.dart';
 import '../services/document_memory.dart';
 import '../services/draft_store.dart';
 import '../services/image_metadata.dart';
@@ -563,7 +564,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
           batchPosition: index + 1,
           batchCount: files.length,
           report: report,
-          deleteAfterRead: true,
+          cleanup: _deleteFileQuietly,
           documentGeneration: documentGeneration,
         );
         if (result == _PhotoIntakeResult.capacityReached ||
@@ -666,7 +667,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
       await _addCapturedPhoto(
         photo,
         source: PageReviewSource.camera,
-        deleteAfterRead: true,
+        cleanup: _deleteFileQuietly,
         documentGeneration: documentGeneration,
       );
     } catch (error) {
@@ -707,34 +708,50 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
         maxHeight: maxPickerEdge,
         limit: maxDocumentPages - _pages.length,
       );
-      final report = photos.length > 1 ? _ImportReport() : null;
-      for (var index = 0; index < photos.length; index++) {
-        final photo = photos[index];
-        if (_isClearingDraft) break;
-        if (!_canStartImagePick) {
-          _showDocumentLimit(report);
-          return;
+      final cache =
+          !kIsWeb &&
+              defaultTargetPlatform == TargetPlatform.android &&
+              photos.any((photo) => photo.path.startsWith('/'))
+          ? await AndroidGalleryCache.open()
+          : null;
+      var next = 0;
+      try {
+        final report = photos.length > 1 ? _ImportReport() : null;
+        while (next < photos.length) {
+          if (!mounted ||
+              _isClearingDraft ||
+              documentGeneration != _documentGeneration) {
+            return;
+          }
+          if (!_canStartImagePick) {
+            _showDocumentLimit(report);
+            return;
+          }
+          final photo = photos[next++];
+          final result = await _addCapturedPhoto(
+            photo,
+            source: PageReviewSource.gallery,
+            isBatchImport: photos.length > 1,
+            batchPosition: next,
+            batchCount: photos.length,
+            report: report,
+            cleanup: cache?.remove,
+            documentGeneration: documentGeneration,
+          );
+          if (result == _PhotoIntakeResult.stopped) {
+            _showImportStopped(report);
+            return;
+          }
+          if (result == _PhotoIntakeResult.capacityReached) return;
         }
-        // Unlike camera capture, a gallery pick's path isn't reliably an
-        // app-owned temp copy across platforms — don't risk deleting a file
-        // that might actually be the user's original photo.
-        final result = await _addCapturedPhoto(
-          photo,
-          source: PageReviewSource.gallery,
-          isBatchImport: photos.length > 1,
-          batchPosition: index + 1,
-          batchCount: photos.length,
-          report: report,
-          deleteAfterRead: false,
-          documentGeneration: documentGeneration,
-        );
-        if (result == _PhotoIntakeResult.stopped) {
-          _showImportStopped(report);
-          return;
+        _showImportSummary(report, documentGeneration);
+      } finally {
+        if (cache != null) {
+          for (final remaining in photos.skip(next)) {
+            await cache.remove(remaining.path);
+          }
         }
-        if (result == _PhotoIntakeResult.capacityReached) return;
       }
-      _showImportSummary(report, documentGeneration);
     } catch (_) {
       _showMessage('Could not open the photo gallery.');
     } finally {
@@ -792,7 +809,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
     int? batchPosition,
     int? batchCount,
     _ImportReport? report,
-    required bool deleteAfterRead,
+    required Future<void> Function(String path)? cleanup,
     required int documentGeneration,
   }) async {
     _PhotoIntakeResult reject(_ImageRejection rejection) {
@@ -807,7 +824,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
     }
 
     if (_isClearingDraft || documentGeneration != _documentGeneration) {
-      if (deleteAfterRead) await _deleteFileQuietly(photo.path);
+      if (cleanup != null) await cleanup(photo.path);
       return _PhotoIntakeResult.skipped;
     }
 
@@ -839,9 +856,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
           rethrow;
         }
       } finally {
-        if (deleteAfterRead) {
-          await _deleteFileQuietly(photo.path);
-        }
+        if (cleanup != null) await cleanup(photo.path);
       }
     } on _DocumentCapacityException {
       _showDocumentLimit(report);

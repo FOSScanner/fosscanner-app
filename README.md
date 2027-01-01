@@ -132,6 +132,9 @@ used on iOS. See [development](#development) below.
 FOSScanner has no login, telemetry, analytics, or scan-upload service. Imported
 gallery originals are not modified or deleted. App-owned camera temporary files
 are cleaned up after the attempt to read them, including failed reads.
+On Android, FOSScanner also attempts to remove the gallery copies returned by
+the picker after reading them or stopping the import. The picker may retain
+other temporary copies, including the input it used to resize a photo.
 
 Android's release permission policy allows only camera access and the app's
 signature-level AndroidX receiver permission. Unused microphone, shared-storage,
