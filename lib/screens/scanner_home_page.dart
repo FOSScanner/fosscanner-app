@@ -21,6 +21,7 @@ import '../services/image_pdf_service.dart' as image_pdf;
 import '../services/ocr_service.dart' as ocr_service;
 import '../services/platform_capabilities.dart';
 import '../widgets/transient_message.dart';
+import '../widgets/camera_settings_button.dart';
 import 'barcode_scan_screen.dart';
 import 'corner_adjust_screen.dart';
 import 'page_preview_screen.dart';
@@ -623,6 +624,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
             onPressed: () => Navigator.pop(context, _CameraRecovery.gallery),
             child: const Text('Import images'),
           ),
+          if (code == 'camera_access_denied') const CameraSettingsButton(),
           if (!needsSettings && !unavailable)
             TextButton(
               onPressed: () => Navigator.pop(context, _CameraRecovery.retry),
