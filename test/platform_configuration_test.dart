@@ -455,6 +455,40 @@ void main() {
     );
   });
 
+  test('Android debug builds have a separate identity and label', () {
+    final gradle = _activeSource(
+      File('android/app/build.gradle.kts').readAsStringSync(),
+    );
+    final defaultConfig = RegExp(
+      r'defaultConfig\s*\{([\s\S]*?)\n    \}',
+    ).firstMatch(gradle);
+    final debug = RegExp(
+      r'debug\s*\{([\s\S]*?)\n        \}',
+    ).firstMatch(gradle);
+    final defaultConfigBody = defaultConfig?.group(1);
+    final debugBody = debug?.group(1);
+
+    expect(defaultConfigBody, isNotNull);
+    expect(debugBody, isNotNull);
+    expect(defaultConfigBody, contains('applicationId = "com.fosscanner.app"'));
+    expect(
+      defaultConfigBody,
+      contains('resValue("string", "app_name", "FOSScanner")'),
+    );
+    expect(debugBody, contains('applicationIdSuffix = ".debug"'));
+    expect(debugBody, contains('versionNameSuffix = "-debug"'));
+    expect(
+      debugBody,
+      contains('resValue("string", "app_name", "FOSScanner Debug")'),
+    );
+
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    expect(manifest, contains('android:label="@string/app_name"'));
+    expect(manifest, isNot(contains('android:label="FOSScanner"')));
+  });
+
   test('Android release signing cannot fall back to a debug key', () {
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
     final active = _activeSource(gradle);
@@ -703,6 +737,14 @@ void main() {
     expect(
       commands.where((run) => run.contains('flutter analyze')),
       hasLength(1),
+    );
+    expect(
+      commands,
+      contains('dart format --output=none --set-exit-if-changed lib test'),
+    );
+    expect(
+      commands,
+      contains('cd android && ./gradlew :app:testDebugUnitTest'),
     );
   });
 

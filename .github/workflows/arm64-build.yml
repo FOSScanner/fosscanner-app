@@ -1,0 +1,31 @@
+name: ARM64 packaging
+
+on:
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - tool/build_release_arm64.sh
+      - contrib/fdroiddata/**
+      - .github/workflows/arm64-build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Build and scan the unsigned APK on a clean runner
+        run: |
+          mkdir -p "$RUNNER_TEMP/arm64"
+          docker run --rm \
+            --volume "$PWD:/source:ro" --volume "$RUNNER_TEMP/arm64:/output" \
+            --entrypoint bash \
+            registry.gitlab.com/fdroid/fdroidserver@sha256:dee12d536b891127ee984a699ce6542486f652b740f9f8ed56a9fa5b9c8a2bf2 \
+            /source/tool/build_release_arm64.sh "$(git rev-parse HEAD)"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$RUNNER_TEMP/arm64/unsigned-arm64.apk"

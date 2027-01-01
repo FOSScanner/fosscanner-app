@@ -15,15 +15,14 @@ No account, no cloud processing, no tracking.
 [![Latest release](https://img.shields.io/github/v/release/FOSScanner/fosscanner-app?label=release)](https://github.com/FOSScanner/fosscanner-app/releases/latest)
 
 [**Download Android APK**](https://github.com/FOSScanner/fosscanner-app/releases/latest) ·
+[Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FFOSScanner%2Ffosscanner-app) ·
 [Report an issue](https://github.com/FOSScanner/fosscanner-app/issues) ·
 [Contribute](CONTRIBUTING.md)
 
 </div>
 
-> **Development preview:** this README describes the current source, including
-> UI changes being prepared for the next release. The latest published APK may
-> look different. Check the [release notes](https://github.com/FOSScanner/fosscanner-app/releases)
-> for what is available to download.
+> This guide follows the current source. For the features in your installed
+> version, see the [release notes](https://github.com/FOSScanner/fosscanner-app/releases).
 
 ## A simple scanning workflow
 
@@ -105,6 +104,11 @@ you can inspect the destination hostname before choosing to open the browser.
 ## Install
 
 ### Android
+
+With [Obtainium](https://github.com/ImranR98/Obtainium) installed, [add FOSScanner](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FFOSScanner%2Ffosscanner-app)
+to install and track updates from our GitHub releases. If prompted, choose
+the APK for your device below. You can also paste
+`https://github.com/FOSScanner/fosscanner-app` into Obtainium's Add App screen.
 
 Download an APK from the [latest release's assets](https://github.com/FOSScanner/fosscanner-app/releases/latest):
 
@@ -226,14 +230,16 @@ ORG_GRADLE_PROJECT_fdroidUnsigned=true flutter build apk --no-pub --release \
   --split-per-abi --target-platform android-arm64
 ```
 
-This produces an unsigned packaging input, not an installable release. If the app
-is accepted, F-Droid will sign its own build. GitHub releases keep their existing
-signing key; that key is never provided to F-Droid. Android cannot update an
-installation in place with an APK signed by a different certificate. Stay on
-the same channel for updates. Before switching, export important documents and
-verify the copies outside the app: uninstalling removes local drafts. See the
-[native dependency preflight](docs/releases/fdroid-preflight.md) for the
-remaining packaging gates.
+This is an unsigned smoke test. The [release workflow](.github/workflows/release.yml)
+uses the [F-Droid recipe](contrib/fdroiddata/metadata/com.fosscanner.app.yml)
+for ARM64, then signs the result with the existing GitHub release key. Obtainium
+downloads those same GitHub APKs. The workflow saves matching metadata with the
+release commit and certificate fingerprint for F-Droid review.
+
+The [F-Droid submission](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/61941)
+was closed under the six-month maintenance policy. For future inclusion, F-Droid must reproduce
+the APK and verify the upstream signature before users can switch channels in
+place. Export drafts before uninstalling, since uninstalling removes local data.
 
 For a containerized **debug** Android build:
 

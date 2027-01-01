@@ -844,8 +844,8 @@ void main() {
       expect(identical(inspectedBytes, sharedRetainedBytes), isTrue);
       expect(
         find.text(
-          'This image needs too much temporary memory to process safely. '
-          'Remove pages or choose a smaller image.',
+          "This page can't be edited while the document is this large. "
+          'Remove some pages and try again.',
         ),
         findsOneWidget,
       );
@@ -1029,6 +1029,11 @@ void main() {
   });
 
   testWidgets('page thumbnails request a bounded decode size', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
     final imageBytes = File('assets/icon/icon.png').readAsBytesSync();
     final page = ScannedPage(
       originalBytes: imageBytes,
@@ -1079,6 +1084,8 @@ void main() {
     final params = sharePlatform.lastParams;
     expect(params, isNotNull);
     expect(params!.fileNameOverrides, hasLength(1));
+    expect(params.text, isNull);
+    expect(params.subject, params.fileNameOverrides!.single);
     expect(
       params.fileNameOverrides!.single,
       matches(RegExp(r'^FOSScanner_\d+\.pdf$')),
@@ -1245,7 +1252,8 @@ void main() {
         params.fileNameOverrides!.single,
         matches(RegExp(r'^FOSScanner_searchable_\d+\.pdf$')),
       );
-      expect(params.text, 'Searchable document scanned with FOSScanner');
+      expect(params.text, isNull);
+      expect(params.subject, params.fileNameOverrides!.single);
       await tester.tap(find.byTooltip('PDF export options'));
       await tester.pumpAndSettle();
       expect(
@@ -1306,6 +1314,7 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
 
     expect(sharePlatform.lastParams, isNotNull);
+    expect(sharePlatform.lastParams!.text, isNull);
     expect(
       sharePlatform.lastParams!.fileNameOverrides!.single,
       matches(RegExp(r'^FOSScanner_\d+\.pdf$')),

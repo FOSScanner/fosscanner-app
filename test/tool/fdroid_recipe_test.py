@@ -13,6 +13,7 @@ AUDITED_EXAMPLES = (
     "camera-0.12.2",
     "camera_android_camerax-0.7.6+1",
     "flutter_plugin_android_lifecycle-2.0.35",
+    "flutter_svg-2.5.1",
     "image_picker-1.2.4",
     "image_picker_android-0.8.13+19",
     "path_provider-2.1.6",

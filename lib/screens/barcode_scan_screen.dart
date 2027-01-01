@@ -5,6 +5,7 @@ import 'package:flutter_zxing/flutter_zxing.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/transient_message.dart';
+import '../widgets/camera_settings_button.dart';
 
 class BarcodeScanResult {
   const BarcodeScanResult({required this.isValid, required this.text});
@@ -26,11 +27,31 @@ Widget _defaultScanView(
   ValueChanged<BarcodeScanResult> onScan, {
   required int attempt,
   required ValueChanged<Exception?> onCameraCreated,
+  required VoidCallback onGalleryMiss,
 }) => ReaderWidget(
   key: ValueKey(attempt),
   onControllerCreated: (_, error) => onCameraCreated(error),
   onScan: (code) =>
       onScan(BarcodeScanResult(isValid: code.isValid, text: code.text)),
+  onScanFailure: (code) {
+    if (code.source == CodeSource.localImageFile) onGalleryMiss();
+  },
+  galleryIcon: const Tooltip(
+    message: 'Scan an image',
+    child: Icon(Icons.photo_library),
+  ),
+  toggleCameraIcon: const Tooltip(
+    message: 'Switch camera',
+    child: Icon(Icons.switch_camera),
+  ),
+  flashOnIcon: const Tooltip(
+    message: 'Turn off flashlight',
+    child: Icon(Icons.flash_on),
+  ),
+  flashOffIcon: const Tooltip(
+    message: 'Turn on flashlight',
+    child: Icon(Icons.flash_off),
+  ),
   showGallery: true,
   // cropPercent must stay 0 here: ReaderWidget's crop-indicator square only
   // lines up with the region it actually decodes when the widget is truly
@@ -69,6 +90,7 @@ class BarcodeScanScreen extends StatefulWidget {
 class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
   String? _latchedResult;
   String? _cameraError;
+  bool _cameraDenied = false;
   int _cameraAttempt = 0;
 
   void _handleCameraCreated(Exception? error, int attempt) {
@@ -82,7 +104,13 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
         'Camera access is restricted on this device. Check your device settings.',
       _ => 'Could not start the camera. Check camera access and retry.',
     };
-    setState(() => _cameraError = message);
+    setState(() {
+      _cameraError = message;
+      _cameraDenied =
+          error is CameraException &&
+          (error.code == 'CameraAccessDenied' ||
+              error.code == 'CameraAccessDeniedWithoutPrompt');
+    });
   }
 
   void _retryCamera() {
@@ -111,6 +139,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
               child: Text(message, textAlign: TextAlign.center),
             ),
             const SizedBox(height: 16),
+            if (_cameraDenied) const CameraSettingsButton(),
             FilledButton.icon(
               onPressed: _retryCamera,
               icon: const Icon(Icons.refresh),
@@ -298,6 +327,22 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
                     context,
                     _handleScan,
                     attempt: cameraAttempt,
+                    onGalleryMiss: () {
+                      if (!mounted ||
+                          cameraAttempt != _cameraAttempt ||
+                          _latchedResult != null) {
+                        return;
+                      }
+                      ScaffoldMessenger.of(context)
+                        ..clearSnackBars()
+                        ..showSnackBar(
+                          const SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            margin: EdgeInsets.fromLTRB(16, 0, 16, 88),
+                            content: Text('No code found in this image.'),
+                          ),
+                        );
+                    },
                     onCameraCreated: (error) =>
                         _handleCameraCreated(error, cameraAttempt),
                   ),
