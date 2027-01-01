@@ -401,9 +401,6 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
   void _showUnsupportedImageDimensions() =>
       _showMessage(_ImageRejection.dimensions.message);
 
-  void _showImageProcessingMemoryLimit() =>
-      _showMessage(_ImageRejection.memory.message);
-
   bool _tryAddPage(
     ScannedPage page, {
     required int documentGeneration,
@@ -975,7 +972,10 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
         encodedBytes: 0,
         size: imageSize,
       )) {
-        _showImageProcessingMemoryLimit();
+        _showMessage(
+          "This page can't be edited while the document is this large. "
+          'Remove some pages and try again.',
+        );
         return;
       }
 
