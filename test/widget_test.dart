@@ -1079,6 +1079,8 @@ void main() {
     final params = sharePlatform.lastParams;
     expect(params, isNotNull);
     expect(params!.fileNameOverrides, hasLength(1));
+    expect(params.text, isNull);
+    expect(params.subject, params.fileNameOverrides!.single);
     expect(
       params.fileNameOverrides!.single,
       matches(RegExp(r'^FOSScanner_\d+\.pdf$')),
@@ -1245,7 +1247,8 @@ void main() {
         params.fileNameOverrides!.single,
         matches(RegExp(r'^FOSScanner_searchable_\d+\.pdf$')),
       );
-      expect(params.text, 'Searchable document scanned with FOSScanner');
+      expect(params.text, isNull);
+      expect(params.subject, params.fileNameOverrides!.single);
       await tester.tap(find.byTooltip('PDF export options'));
       await tester.pumpAndSettle();
       expect(
@@ -1306,6 +1309,7 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
 
     expect(sharePlatform.lastParams, isNotNull);
+    expect(sharePlatform.lastParams!.text, isNull);
     expect(
       sharePlatform.lastParams!.fileNameOverrides!.single,
       matches(RegExp(r'^FOSScanner_\d+\.pdf$')),
