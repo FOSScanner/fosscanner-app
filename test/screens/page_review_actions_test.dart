@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:fosscanner/models/scanned_page.dart';
 import 'package:fosscanner/screens/corner_adjust_screen.dart';
 import 'package:fosscanner/screens/scanner_home_page.dart';
+import 'package:fosscanner/services/draft_store.dart';
 import 'package:fosscanner/widgets/corner_overlay.dart';
 
 import '../support/worker_isolates.dart';
@@ -17,6 +19,35 @@ import '../support/worker_isolates.dart';
 const _skipNotice =
     'Skip this image only. Any remaining images will still be reviewed.';
 const _corners = [Offset(5, 5), Offset(95, 5), Offset(95, 95), Offset(5, 95)];
+
+class _JournalStore implements DraftReviewJournal {
+  bool pending = false;
+  final saved = <ScannedPage>[];
+  Completer<void>? saving;
+
+  @override
+  Future<bool> hasPendingReview() async => pending;
+
+  @override
+  Future<void> setReviewPending(bool value) async => pending = value;
+
+  @override
+  Future<List<ScannedPage>> load() async => List.of(saved);
+
+  @override
+  Future<void> save(List<ScannedPage> pages) async {
+    await saving?.future;
+    saved
+      ..clear()
+      ..addAll(pages);
+  }
+
+  @override
+  Future<void> clear() async {
+    saved.clear();
+    pending = false;
+  }
+}
 
 class _Picker extends ImagePickerPlatform {
   XFile? cameraPhoto;
@@ -116,11 +147,13 @@ void main() {
   Future<void> pumpHome(
     WidgetTester tester, {
     List<ScannedPage> pages = const [],
+    DraftStore store = const NoOpDraftStore(),
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: ScannerHomePage(
           initialPages: pages,
+          draftStore: store,
           searchablePdfEnabled: false,
           cornerAdjustOperations: operations,
           sourceImageSizeReader: (_) async => const Size(100, 100),
@@ -160,6 +193,71 @@ void main() {
     await tester.tap(find.text('Add page'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'a pending review warns once on relaunch and keeps saved pages',
+    (tester) async {
+      final store = _JournalStore()..pending = true;
+      store.saved.add(
+        ScannedPage(
+          originalBytes: bytes,
+          processedBytes: bytes,
+          corners: const [],
+        ),
+      );
+      await pumpHome(tester, store: store);
+      expect(find.text('Review interrupted'), findsOneWidget);
+      expect(store.pending, isTrue);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(store.pending, isFalse);
+      expect(find.byType(Card), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, store: store);
+      expect(find.text('Review interrupted'), findsNothing);
+      expect(find.byType(Card), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'camera review stays pending until the accepted page is saved',
+    (tester) async {
+      final store = _JournalStore()..saving = Completer<void>();
+      picker.cameraPhoto = XFile(photo('capture').path);
+      await pumpHome(tester, store: store);
+      await tester.tap(find.byTooltip('Capture Image'));
+      await waitForEditor(tester);
+      expect(store.pending, isTrue);
+      await accept(tester);
+      expect(store.pending, isTrue);
+      store.saving!.complete();
+      await tester.pumpAndSettle();
+      expect(store.pending, isFalse);
+      expect(store.saved, hasLength(1));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'stopping a gallery review clears the marker',
+    (tester) async {
+      final store = _JournalStore();
+      picker.galleryPhotos = [
+        XFile(photo('one').path),
+        XFile(photo('two').path),
+      ];
+      await pumpHome(tester, store: store);
+      await tester.tap(find.byTooltip('Import from gallery'));
+      await waitForEditor(tester);
+      expect(store.pending, isTrue);
+      await tester.tap(find.byTooltip('Stop importing'));
+      await tester.pumpAndSettle();
+      expect(store.pending, isFalse);
+      expect(store.saved, isEmpty);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets(
     'canceling the system camera adds nothing and releases the picker lock',

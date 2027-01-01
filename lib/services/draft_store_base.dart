@@ -13,6 +13,13 @@ abstract interface class DraftStore {
   Future<void> clear();
 }
 
+/// Optional marker for an interrupted camera or gallery review. It contains
+/// no document bytes, filenames or references to a gallery original.
+abstract interface class DraftReviewJournal implements DraftStore {
+  Future<bool> hasPendingReview();
+  Future<void> setReviewPending(bool pending);
+}
+
 /// A privacy-safe restoration failure without paths or underlying scan data.
 class DraftRestoreException implements Exception {
   const DraftRestoreException();
