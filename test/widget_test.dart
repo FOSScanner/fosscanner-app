@@ -1029,6 +1029,11 @@ void main() {
   });
 
   testWidgets('page thumbnails request a bounded decode size', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
     final imageBytes = File('assets/icon/icon.png').readAsBytesSync();
     final page = ScannedPage(
       originalBytes: imageBytes,

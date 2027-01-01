@@ -26,7 +26,14 @@ import 'barcode_scan_screen.dart';
 import 'corner_adjust_screen.dart';
 import 'page_preview_screen.dart';
 
-const _thumbnailCacheWidth = 512;
+// Quantize resize requests to at most five cache keys per image. Keep the
+// existing phone size and cap an RGBA thumbnail at 4 MiB (1024 × 1024).
+int _thumbnailDecodeEdge(BuildContext context, BoxConstraints constraints) {
+  final physicalEdge =
+      constraints.biggest.longestSide * MediaQuery.devicePixelRatioOf(context);
+  return ((physicalEdge / 128).ceil() * 128).clamp(512, 1024);
+}
+
 const _sourceCodeUrl = 'https://github.com/FOSScanner/fosscanner-app';
 const _appLogoAsset = 'assets/icon/icon.svg';
 
@@ -1712,14 +1719,24 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
                                     child: Column(
                                       children: [
                                         Expanded(
-                                          child: Image(
-                                            image: ResizeImage(
-                                              MemoryImage(page.processedBytes),
-                                              width: _thumbnailCacheWidth,
-                                              height: _thumbnailCacheWidth,
-                                              policy: ResizeImagePolicy.fit,
-                                            ),
-                                            fit: BoxFit.contain,
+                                          child: LayoutBuilder(
+                                            builder: (context, constraints) {
+                                              final edge = _thumbnailDecodeEdge(
+                                                context,
+                                                constraints,
+                                              );
+                                              return Image(
+                                                image: ResizeImage(
+                                                  MemoryImage(
+                                                    page.processedBytes,
+                                                  ),
+                                                  width: edge,
+                                                  height: edge,
+                                                  policy: ResizeImagePolicy.fit,
+                                                ),
+                                                fit: BoxFit.contain,
+                                              );
+                                            },
                                           ),
                                         ),
                                         const SizedBox(height: 4),
