@@ -253,6 +253,8 @@ void main() {
       expect(store.pending, isTrue);
       await tester.tap(find.byTooltip('Stop importing'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop importing'));
+      await tester.pumpAndSettle();
       expect(store.pending, isFalse);
       expect(store.saved, isEmpty);
     },
@@ -692,6 +694,8 @@ void main() {
       expect(first.existsSync(), isFalse);
       expect(remaining.existsSync(), isTrue);
       await tester.tap(find.byTooltip('Stop importing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop importing'));
       for (var i = 0; i < 50 && remaining.existsSync(); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),
