@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/scanned_page.dart';
+import '../services/android_pdf_share.dart';
 import '../services/document_memory.dart';
 import '../services/draft_store.dart';
 import '../services/image_metadata.dart';
@@ -1203,16 +1204,20 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
     required String fileName,
     required Rect? shareOrigin,
   }) {
-    return _sharePlus.share(
+    Future<ShareResult> share(XFile file) => _sharePlus.share(
       ShareParams(
-        files: [
-          XFile.fromData(pdfBytes, name: fileName, mimeType: 'application/pdf'),
-        ],
+        files: [file],
         fileNameOverrides: [fileName],
         subject: fileName,
         sharePositionOrigin: shareOrigin,
         downloadFallbackEnabled: true,
       ),
+    );
+    if (Platform.isAndroid) {
+      return shareAndroidPdf(bytes: pdfBytes, fileName: fileName, share: share);
+    }
+    return share(
+      XFile.fromData(pdfBytes, name: fileName, mimeType: 'application/pdf'),
     );
   }
 

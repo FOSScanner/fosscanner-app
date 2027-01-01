@@ -163,8 +163,10 @@ pressure. **Export a PDF and save it somewhere durable before relying on it.**
 ### Sharing and external links
 
 Export opens the OS share sheet; it does not prove that another app saved or
-delivered the PDF. Sharing may leave a PDF copy in an app/OS cache, whose lifetime
-is platform-managed. Receiving apps control their own copies and may upload them.
+delivered the PDF. On Android, FOSScanner attempts to remove its temporary
+input file when sharing finishes or fails. The sharing plugin keeps a separate
+cache copy for the receiving app. Other platforms may also retain temporary
+copies. Receiving apps control their own copies and may upload them.
 
 FOSScanner does not make its own network requests. Opening a scanned HTTP/HTTPS
 link or the source-code link hands it to an external app, which may use the
