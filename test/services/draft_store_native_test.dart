@@ -23,6 +23,44 @@ void main() {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
 
+  test(
+    'review marker survives restart and clears independently of drafts',
+    () async {
+      final store = FileDraftStore(directory: directory);
+      expect(await store.hasPendingReview(), isFalse);
+      await store.setReviewPending(true);
+      final restarted = FileDraftStore(directory: directory);
+      expect(await restarted.load(), isEmpty);
+      expect(await restarted.hasPendingReview(), isTrue);
+      expect(await File('${directory.path}/review-pending').length(), 0);
+      await restarted.setReviewPending(false);
+      expect(await restarted.hasPendingReview(), isFalse);
+      await restarted.setReviewPending(true);
+      await restarted.clear();
+      expect(await restarted.hasPendingReview(), isFalse);
+    },
+  );
+
+  test('review marker refuses links to other files', () async {
+    final store = FileDraftStore(directory: directory);
+    final original = await File(
+      '${directory.path}/original',
+    ).writeAsString('keep');
+    await Link(
+      '${directory.path}/review-pending',
+    ).create(original.absolute.path);
+    expect(await store.hasPendingReview(), isFalse);
+    await expectLater(
+      store.setReviewPending(true),
+      throwsA(isA<DraftRestoreException>()),
+    );
+    await expectLater(
+      store.setReviewPending(false),
+      throwsA(isA<DraftRestoreException>()),
+    );
+    expect(await original.readAsString(), 'keep');
+  });
+
   ScannedPage page(int seed, PageFilter filter) => ScannedPage(
     originalBytes: Uint8List.fromList(tinyPng),
     processedBytes: Uint8List.fromList(tinyPng),
