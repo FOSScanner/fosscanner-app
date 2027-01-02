@@ -34,8 +34,8 @@ The following historical procedure requires an environment that permits main.
 
 3. Review preflight results and approve the protected `release` environment as
    required. Do not bypass environment protection.
-4. Confirm build, attestation, and upload all succeed. Verify both published APKs'
-   signatures, package/version metadata, hashes, provenance, and production
+4. Confirm build, attestation, and upload all succeed. Verify the published ARM64 APK’s
+   signature, package/version metadata, hash, provenance, and production
    upgrade behavior before declaring closeout complete.
 
 Manual runs check out the requested tag, require exact `vX.Y.Z` syntax and matching
@@ -44,5 +44,5 @@ run analysis and tests. The build uses the validated commit; publication uses th
 validated tag explicitly rather than the dispatch branch. Never move a published
 tag to repair publishing infrastructure.
 
-A retry rebuilds the APKs; the failed run did not save downloadable workflow
+A retry rebuilds the ARM64 APK; the failed run did not save downloadable workflow
 artifacts. No successful upload or device acceptance is implied by this guide.

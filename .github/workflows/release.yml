@@ -103,10 +103,6 @@ jobs:
           path: ${{ runner.temp }}/arm64/com.fosscanner.app.yml
           if-no-files-found: error
 
-      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
-        with:
-          flutter-version: '3.44.0'
-
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -125,12 +121,12 @@ jobs:
           storeFile=upload-keystore.jks
           EOF
 
-      - name: Build the ARMv7 split and sign the reproducible ARM64 split
+      - name: Sign the reproducible ARM64 APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          flutter build apk --release --split-per-abi --target-platform android-arm
           output=build/app/outputs/flutter-apk
+          mkdir -p "$output"
           apk="$output/app-arm64-v8a-release.apk"
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/zipalign" -c -P 16 4 "$RUNNER_TEMP/arm64/unsigned-arm64.apk"
@@ -140,21 +136,19 @@ jobs:
             --out "$apk" "$RUNNER_TEMP/arm64/unsigned-arm64.apk"
           fingerprint=$(awk '$1 == "AllowedAPKSigningKeys:" {print $2}' "$RUNNER_TEMP/arm64/com.fosscanner.app.yml")
           [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
-          for file in "$apk" "$output/app-armeabi-v7a-release.apk"; do
-            "$tools/apksigner" verify --print-certs "$file" | grep -Fx \
-              "Signer #1 certificate SHA-256 digest: $fingerprint"
-          done
+          "$tools/apksigner" verify --print-certs "$apk" | grep -Fx \
+            "Signer #1 certificate SHA-256 digest: $fingerprint"
 
       - uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661 # v3
         with:
-          subject-path: build/app/outputs/flutter-apk/app-*-release.apk
+          subject-path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           # v3 defaults its token input to github.token, overriding GITHUB_TOKEN.
           token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: ${{ needs.preflight.outputs.release-tag }}
-          files: build/app/outputs/flutter-apk/app-*-release.apk
+          files: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           fail_on_unmatched_files: true
           # Release Please already created the changelog-based release notes;
-          # this action only attaches the built APKs.
+          # this action only attaches the signed ARM64 APK.

@@ -228,6 +228,108 @@ void main() {
     expect(store.saves, isEmpty);
   });
 
+  testWidgets(
+    'leaving the edge stops scrolling and cancellation keeps the order',
+    (tester) async {
+      await pumpHome(tester, initial: List.generate(36, (i) => pages[i % 3]));
+      final grid = find.byType(GridView);
+      final position = tester
+          .state<ScrollableState>(
+            find.descendant(of: grid, matching: find.byType(Scrollable)),
+          )
+          .position;
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('page_semantics_0'))),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      final bounds = tester.getRect(grid);
+      await gesture.moveTo(Offset(bounds.center.dx, bounds.bottom - 8));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(position.pixels, greaterThan(0));
+      await gesture.moveTo(bounds.center);
+      await tester.pump(const Duration(milliseconds: 250));
+      final stopped = position.pixels;
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(position.pixels, stopped);
+      await gesture.moveTo(Offset(bounds.center.dx, bounds.top + 8));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(position.pixels, lessThan(stopped));
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+      expect(store.saves, isEmpty);
+    },
+  );
+
+  for (final down in [true, false]) {
+    testWidgets(
+      'drag scrolls ${down ? 'down' : 'up'} and drops on a new card',
+      (tester) async {
+        final document = List.generate(
+          36,
+          (index) => ScannedPage(
+            originalBytes: pages.first.originalBytes,
+            processedBytes: pages.first.processedBytes,
+            corners: const [],
+            brightness: index.toDouble(),
+          ),
+        );
+        await pumpHome(tester, initial: document);
+        final grid = find.byType(GridView);
+        final position = tester
+            .state<ScrollableState>(
+              find.descendant(of: grid, matching: find.byType(Scrollable)),
+            )
+            .position;
+        final end = position.maxScrollExtent;
+        if (!down) {
+          position.jumpTo(end);
+          await tester.pumpAndSettle();
+        }
+        final start = position.pixels;
+        final source = down ? 0 : document.length - 1;
+        final tile = find.byKey(ValueKey('page_semantics_$source'));
+        final gesture = await tester.startGesture(tester.getCenter(tile));
+        await tester.pump(const Duration(milliseconds: 600));
+        final bounds = tester.getRect(grid);
+        final edge = Offset(
+          tester.getCenter(tile).dx,
+          down ? bounds.bottom - 12 : bounds.top + 12,
+        );
+        await gesture.moveTo(edge);
+        for (var i = 0; i < 36; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect((position.pixels - start).abs(), greaterThan(600));
+        final visible = find.byType(DragTarget<int>).evaluate().where((
+          element,
+        ) {
+          final box = element.renderObject! as RenderBox;
+          return (box.localToGlobal(Offset.zero) & box.size).contains(edge);
+        }).single;
+        final target = tester
+            .widget<LongPressDraggable<int>>(
+              find.descendant(
+                of: find.byWidget(visible.widget),
+                matching: find.byType(LongPressDraggable<int>),
+              ),
+            )
+            .data!;
+        expect(target, down ? greaterThan(9) : lessThan(26));
+        await gesture.up();
+        await tester.pumpAndSettle();
+        final expected = List.of(document);
+        expected.insert(target, expected.removeAt(source));
+        expect(store.saves.single, orderedEquals(expected));
+        expect(position.maxScrollExtent, closeTo(end, 0.1));
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('page_semantics_35')), findsOneWidget);
+      },
+    );
+  }
+
   testWidgets('drag-and-drop remains available and persists the same way', (
     tester,
   ) async {
