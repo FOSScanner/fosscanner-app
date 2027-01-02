@@ -448,7 +448,10 @@ void main() {
       contains('flutter build apk --debug --split-per-abi'),
     );
     expect(activeCompose, contains('/app/docker-output/'));
-    expect(File('README.md').readAsStringSync(), contains('./docker-output/'));
+    expect(
+      File('CONTRIBUTING.md').readAsStringSync(),
+      contains('./docker-output/'),
+    );
     expect(
       _activeSource(dockerfile),
       matches(RegExp(r'^COPY \. \.$', multiLine: true)),
