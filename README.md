@@ -38,6 +38,8 @@ You can also scan QR codes and barcodes, copy the result and check a link’s de
 
 ## Your documents
 
+After importing photos, FOSScanner tries to remove the temporary copies it received. The photo picker may keep its own copies.
+
 FOSScanner leaves your original photos untouched. You choose where to send each PDF. The receiving app may upload its copy.
 
 FOSScanner keeps a **temporary draft** in its private cache after sharing. Your phone can clear that cache, so save a PDF outside the app for safekeeping. Tap **Clear all** and confirm to remove the draft. Exported PDFs and temporary sharing copies can remain.

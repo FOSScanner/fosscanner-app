@@ -551,6 +551,44 @@ void main() {
   );
 
   testWidgets(
+    'Android gallery cleans returned copies on read and stop, preserving originals',
+    (tester) async {
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async => directory.path);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final folder = Directory(
+        '${directory.path}/3ced438e-f09e-4e8a-aec6-1f24eee347e1',
+      )..createSync();
+      final first = File('${folder.path}/copy.png')..writeAsBytesSync(bytes);
+      final remaining = photo('scaled_unused');
+      final original = photo('original');
+      picker.galleryPhotos = [
+        XFile(first.path),
+        XFile(remaining.path),
+        XFile(original.path),
+      ];
+      await pumpHome(tester);
+      await tester.tap(find.byTooltip('Import from gallery'));
+      await waitForEditor(tester);
+      expect(first.existsSync(), isFalse);
+      expect(remaining.existsSync(), isTrue);
+      await tester.tap(find.byTooltip('Stop importing'));
+      for (var i = 0; i < 50 && remaining.existsSync(); i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(remaining.existsSync(), isFalse);
+      expect(original.readAsBytesSync(), bytes);
+      expect(find.byType(Card), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
     'stopping a recovered batch deletes the remaining app-owned files',
     (tester) async {
       final files = [for (var i = 0; i < 3; i++) photo('recovered-stop-$i')];
