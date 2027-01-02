@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/icon/icon.png" width="88" alt="">
+<img src="assets/icon/icon.svg" width="112" alt="FOSScanner app icon">
 
 # FOSScanner
 
@@ -13,11 +13,10 @@ FOSScanner is a free, open-source document scanner for Android. Scan a receipt, 
 [![Latest release](https://img.shields.io/github/v/release/FOSScanner/fosscanner-app?label=Latest%20release&color=6750A4)](https://github.com/FOSScanner/fosscanner-app/releases/latest)
 [![GPL-3.0-only license](https://img.shields.io/badge/License-GPL--3.0--only-49454F)](LICENSE)
 
-[![Download Android APK for 64-bit ARM phones](https://img.shields.io/badge/Download%20APK-ARM64-6750A4?style=for-the-badge&logo=android&logoColor=white)](https://github.com/FOSScanner/fosscanner-app/releases/latest/download/app-arm64-v8a-release.apk)
-[![Download Android APK for 32-bit ARM phones](https://img.shields.io/badge/Download%20APK-ARMv7-49454F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/FOSScanner/fosscanner-app/releases/latest/download/app-armeabi-v7a-release.apk)
-[![Add FOSScanner to Obtainium](https://img.shields.io/badge/Add%20to-Obtainium-006A60?style=for-the-badge)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FFOSScanner%2Ffosscanner-app)
+[![Download for Android (ARM64)](https://img.shields.io/badge/Download%20for%20Android%20%28ARM64%29-673AB7?style=for-the-badge&logo=android&logoColor=white)](https://github.com/FOSScanner/fosscanner-app/releases/latest/download/app-arm64-v8a-release.apk)
+[![Add FOSScanner to Obtainium](https://img.shields.io/badge/Add%20to%20Obtainium-00796B?style=for-the-badge&logo=obtainium&logoColor=white)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FFOSScanner%2Ffosscanner-app)
 
-Choose **ARM64** for most phones or **ARMv7** for 32-bit ARM devices. With Obtainium installed, you can get updates directly from GitHub.
+The APK is for 64-bit ARM phones. Use Obtainium to get updates directly from GitHub.
 
 </div>
 
@@ -45,6 +44,10 @@ FOSScanner keeps a **temporary draft** in its private cache after sharing. Your 
 
 ## License
 
-FOSScanner is licensed under the [GNU General Public License version 3](LICENSE) (GPL-3.0-only). In the app, open **About FOSScanner → View licenses** to see third-party notices.
+FOSScanner is licensed under the [GNU General Public License version 3](LICENSE) (GPL-3.0-only).
 
-[Report a problem](https://github.com/FOSScanner/fosscanner-app/issues/new/choose) · [Release notes](https://github.com/FOSScanner/fosscanner-app/releases) · [Version tags](https://github.com/FOSScanner/fosscanner-app/tags) · [Contribute](CONTRIBUTING.md)
+## Get involved
+
+Found a bug or have an idea? [Open an issue](https://github.com/FOSScanner/fosscanner-app/issues/new/choose) and tell us what happened or what you’d like to see.
+
+Want to improve FOSScanner? Read the [contribution guide](CONTRIBUTING.md) to get started.
