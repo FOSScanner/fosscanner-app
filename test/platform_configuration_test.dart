@@ -448,7 +448,10 @@ void main() {
       contains('flutter build apk --debug --split-per-abi'),
     );
     expect(activeCompose, contains('/app/docker-output/'));
-    expect(File('README.md').readAsStringSync(), contains('./docker-output/'));
+    expect(
+      File('CONTRIBUTING.md').readAsStringSync(),
+      contains('./docker-output/'),
+    );
     expect(
       _activeSource(dockerfile),
       matches(RegExp(r'^COPY \. \.$', multiLine: true)),
@@ -650,7 +653,7 @@ void main() {
     },
   );
 
-  test('release attests every APK and fails if publishing matches nothing', () {
+  test('release signs, attests and publishes only the ARM64 APK', () {
     final release = File('.github/workflows/release.yml').readAsStringSync();
     final jobs = _workflowJobs(release);
     final preflight = jobs['preflight']!;
@@ -666,22 +669,36 @@ void main() {
     }
 
     final steps = _workflowSteps(build.source);
+    const apk = 'build/app/outputs/flutter-apk/app-arm64-v8a-release.apk';
     final buildIndex = steps.indexWhere(
-      (step) => step.run?.contains('flutter build apk --release') ?? false,
+      (step) => step.run?.contains('tool/build_release_arm64.sh') ?? false,
+    );
+    final signIndex = steps.indexWhere(
+      (step) => step.run?.contains('apksigner" sign') ?? false,
     );
     final attestIndex = steps.indexWhere(
       (step) => step.action == 'actions/attest-build-provenance',
     );
     expect(buildIndex, greaterThanOrEqualTo(0));
-    expect(attestIndex, greaterThan(buildIndex));
+    expect(signIndex, greaterThan(buildIndex));
+    expect(attestIndex, greaterThan(signIndex));
+    expect(build.source, isNot(contains('armeabi-v7a')));
+    expect(build.source, isNot(contains('flutter build apk')));
     expect(
-      steps[attestIndex].source,
-      contains('subject-path: build/app/outputs/flutter-apk/app-*-release.apk'),
+      steps[signIndex].run,
+      contains(r'apk="$output/app-arm64-v8a-release.apk"'),
     );
+    expect(
+      steps[signIndex].run,
+      contains(r'--out "$apk" "$RUNNER_TEMP/arm64/unsigned-arm64.apk"'),
+    );
+    expect(steps[signIndex].run, contains(r'verify --print-certs "$apk"'));
+    expect(steps[attestIndex].source, contains('subject-path: $apk'));
 
     final publish = steps.singleWhere(
       (step) => step.action == 'softprops/action-gh-release',
     );
+    expect(publish.source, contains('files: $apk'));
     expect(publish.source, contains('fail_on_unmatched_files: true'));
     expect(publish.source, contains(r'token: ${{ secrets.RELEASE_TOKEN }}'));
     expect(
