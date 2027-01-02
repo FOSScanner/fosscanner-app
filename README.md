@@ -42,7 +42,7 @@ After importing photos, FOSScanner tries to remove the temporary copies it recei
 
 FOSScanner leaves your original photos untouched. You choose where to send each PDF. The receiving app may upload its copy.
 
-FOSScanner keeps a **temporary draft** in its private cache after sharing. Your phone can clear that cache, so save a PDF outside the app for safekeeping. Tap **Clear all** and confirm to remove the draft. Exported PDFs and temporary sharing copies can remain.
+FOSScanner keeps a **temporary draft** in its private cache after sharing. Your phone can clear that cache, so save a PDF outside the app for safekeeping. Tap **Clear all** and confirm to remove the draft. Exported PDFs can remain. FOSScanner tries to remove its temporary PDF after sharing. The sharing service keeps a separate copy for the recipient.
 
 ## License
 
