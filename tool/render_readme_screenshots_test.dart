@@ -16,6 +16,8 @@ import 'package:fosscanner/services/image_metadata.dart' show maxDocumentPages;
 import 'package:fosscanner/screens/corner_adjust_screen.dart';
 import 'package:fosscanner/screens/scanner_home_page.dart';
 
+import '../test/support/worker_isolates.dart' show pumpUntilFound;
+
 class _Picker extends ImagePickerPlatform {
   @override
   bool supportsImageSource(ImageSource source) => true;
@@ -340,7 +342,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('View licenses'));
     await tester.tap(find.text('View licenses'));
-    await tester.pumpAndSettle();
+    // License decoding runs on real worker isolates.
+    await pumpUntilFound(
+      tester,
+      find.descendant(
+        of: find.byType(LicensePage),
+        matching: find.byType(ListView),
+      ),
+    );
     expect(find.byType(LicensePage), findsOneWidget);
     await save('ui-open-source-licenses');
     await tester.pumpWidget(const SizedBox());

@@ -44,12 +44,12 @@ FOSScanner leaves your original photos untouched. You choose where to send each 
 
 FOSScanner keeps a **temporary draft** in its private cache after sharing. Your phone can clear that cache, so save a PDF outside the app for safekeeping. Tap **Clear all** and confirm to remove the draft. Exported PDFs can remain. FOSScanner tries to remove its temporary PDF after sharing. The sharing service keeps a separate copy for the recipient.
 
-## License
-
-FOSScanner is licensed under the [GNU General Public License version 3](LICENSE) (GPL-3.0-only).
-
 ## Get involved
 
 Found a bug or have an idea? [Open an issue](https://github.com/FOSScanner/fosscanner-app/issues/new/choose) and tell us what happened or what you’d like to see.
 
 Want to improve FOSScanner? Read the [contribution guide](CONTRIBUTING.md) to get started.
+
+## License
+
+FOSScanner is licensed under the [GNU General Public License version 3](LICENSE) (GPL-3.0-only).

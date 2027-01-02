@@ -1128,10 +1128,7 @@ void main() {
         tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
         isFalse,
       );
-      expect(
-        find.text('Recognize text so you can search and select it in the PDF.'),
-        findsOneWidget,
-      );
+      expect(find.text('Searchable text'), findsOneWidget);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Export PDF (1 page)'));

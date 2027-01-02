@@ -316,7 +316,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Discard saved draft'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('might still be recoverable'), findsOneWidget);
+      expect(find.textContaining('permanently deletes'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(store.clearCalls, 0);

@@ -285,8 +285,7 @@ class _ScannerHomePageState extends State<ScannerHomePage>
         title: const Text('Discard saved draft?'),
         scrollable: true,
         content: const Text(
-          'This permanently deletes the cached draft and its backup, including '
-          'any pages that might still be recoverable. Exported PDFs are not removed.',
+          'This permanently deletes the draft and its backup.',
         ),
         actions: [
           TextButton(
@@ -335,10 +334,7 @@ class _ScannerHomePageState extends State<ScannerHomePage>
               ),
               const SizedBox(height: 16),
               const Text(
-                'Your cached draft may still be recoverable. Adding images is '
-                'paused to avoid replacing it. Check storage access and retry, '
-                'or explicitly discard the draft to start again. '
-                'Drafts are temporary app-cache data, not saved PDFs.',
+                'Check storage access and retry, or discard the draft.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -1316,11 +1312,7 @@ class _ScannerHomePageState extends State<ScannerHomePage>
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Clear all pages?'),
-        content: const Text(
-          'This removes every page from the current draft. '
-          'Drafts are temporary app-cache data, not saved PDFs. '
-          'PDFs already shared are not removed.',
-        ),
+        content: const Text('This removes every page from the current draft.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -1572,9 +1564,6 @@ class _ScannerHomePageState extends State<ScannerHomePage>
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Searchable text'),
-                  subtitle: const Text(
-                    'Recognize text so you can search and select it in the PDF.',
-                  ),
                   value: _useOcr,
                   onChanged: (value) {
                     if (!mounted || !_canExport || !sheetContext.mounted) {
@@ -1583,11 +1572,6 @@ class _ScannerHomePageState extends State<ScannerHomePage>
                     setState(() => _useOcr = value);
                     updateSheet(() {});
                   },
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Text recognition supports Latin-script text and runs '
-                  'entirely on your device. Your scans stay private.',
                 ),
                 const SizedBox(height: 16),
                 Align(
@@ -1837,11 +1821,7 @@ class _ScannerHomePageState extends State<ScannerHomePage>
                     child: MaterialBanner(
                       content: Semantics(
                         liveRegion: true,
-                        child: Text(
-                          'Could not save the latest draft changes. '
-                          'Keep the app open and retry. Drafts are temporary '
-                          'app-cache data, not saved PDFs.',
-                        ),
+                        child: Text('Could not save the latest draft changes.'),
                       ),
                       actions: [
                         TextButton(
@@ -1885,20 +1865,20 @@ class _ScannerHomePageState extends State<ScannerHomePage>
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                _isRestoringDraft
-                                    ? 'Your saved pages will appear here.'
-                                    : _cameraSupported
-                                    ? 'Tap the camera button to add your first document. FOSS & Privacy-first: everything is processed on your device.'
-                                    : 'Import from your gallery to add your first document. FOSS & Privacy-first: everything is processed on your device.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                              if (!_isRestoringDraft) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  _cameraSupported
+                                      ? 'Tap the camera button to scan.'
+                                      : 'Import from your gallery.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ),
