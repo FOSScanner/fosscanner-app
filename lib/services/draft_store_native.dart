@@ -55,7 +55,7 @@ DraftStore createDraftStore() => FileDraftStore();
 ///
 /// [directory] is the draft root itself when supplied. It exists so tests can
 /// exercise the real filesystem protocol without invoking path_provider.
-class FileDraftStore implements DraftStore, DraftSessionStore {
+class FileDraftStore implements DraftSessionStore, DraftReviewJournal {
   FileDraftStore({this.directory, this.beforeCommit, this.beforeLoad});
 
   final Directory? directory;
@@ -77,6 +77,39 @@ class FileDraftStore implements DraftStore, DraftSessionStore {
     if (supplied != null) return supplied;
     final cache = await getApplicationCacheDirectory();
     return Directory('${cache.path}${Platform.pathSeparator}draft');
+  }
+
+  static const _reviewMarker = 'review-pending';
+
+  Future<File> _pendingReviewFile({bool createRoot = false}) async {
+    final root = await _root();
+    final type = await FileSystemEntity.type(root.path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) {
+      if (createRoot) await root.create(recursive: true);
+    } else if (type != FileSystemEntityType.directory) {
+      throw const DraftRestoreException();
+    }
+    return File('${root.path}${Platform.pathSeparator}$_reviewMarker');
+  }
+
+  @override
+  Future<bool> hasPendingReview() async {
+    final file = await _pendingReviewFile();
+    return await FileSystemEntity.type(file.path, followLinks: false) ==
+        FileSystemEntityType.file;
+  }
+
+  @override
+  Future<void> setReviewPending(bool pending) async {
+    final file = await _pendingReviewFile(createRoot: pending);
+    final type = await FileSystemEntity.type(file.path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) {
+      if (pending) await file.create(exclusive: true);
+    } else if (type == FileSystemEntityType.file) {
+      if (!pending) await file.delete();
+    } else {
+      throw const DraftRestoreException();
+    }
   }
 
   @override
@@ -405,6 +438,7 @@ class FileDraftStore implements DraftStore, DraftSessionStore {
         rootType != FileSystemEntityType.directory) {
       throw const DraftRestoreException();
     }
+    await setReviewPending(false);
     for (final name in const ['staging', 'current', 'backup']) {
       final path = '${root.path}${Platform.pathSeparator}$name';
       final type = await FileSystemEntity.type(path, followLinks: false);

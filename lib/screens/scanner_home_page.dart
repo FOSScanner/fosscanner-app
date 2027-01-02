@@ -161,6 +161,7 @@ class _ScannerHomePageState extends State<ScannerHomePage>
   double? _pdfProgress;
   _PdfExporter? _pdfExporter;
   bool _isPickingImages = false;
+  bool _reviewPending = false;
   bool _isRestoringDraft = false;
   bool _draftRestoreFailed = false;
   bool _isClearingDraft = false;
@@ -200,11 +201,68 @@ class _ScannerHomePageState extends State<ScannerHomePage>
         _pages.addAll(restored);
         _draftRestoreFailed = false;
       });
+      await _notifyInterruptedReview();
     } catch (_) {
       if (mounted) setState(() => _draftRestoreFailed = true);
     } finally {
       if (mounted) setState(() => _isRestoringDraft = false);
     }
+  }
+
+  Future<void> _notifyInterruptedReview() async {
+    final journal = widget.draftStore;
+    if (journal is! DraftReviewJournal) return;
+    try {
+      if (!await journal.hasPendingReview() || !mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Review interrupted'),
+          scrollable: true,
+          content: const Text(
+            'Some images may not have been added. Check your draft and '
+            'select or capture any missing images again.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      if (mounted) await journal.setReviewPending(false);
+    } catch (_) {
+      // A marker failure must never prevent restoration of the saved pages.
+    }
+  }
+
+  Future<void> _beginReview() async {
+    final journal = widget.draftStore;
+    if (_reviewPending || journal is! DraftReviewJournal) return;
+    try {
+      await _draftWriteTail;
+      if (!mounted || _isClearingDraft) return;
+      await journal.setReviewPending(true);
+      _reviewPending = true;
+    } catch (_) {
+      // Continue reviewing even if the cache cannot retain the marker.
+    }
+  }
+
+  void _finishReview() {
+    final journal = widget.draftStore;
+    if (!_reviewPending || !mounted || journal is! DraftReviewJournal) return;
+    _reviewPending = false;
+    // Keep the marker until the final accepted page is durably saved.
+    _draftWriteTail = _draftWriteTail.then((_) async {
+      if (_draftSaveFailed) return;
+      try {
+        await journal.setReviewPending(false);
+      } catch (_) {
+        // A stale marker is safer than silently losing a review.
+      }
+    });
   }
 
   Future<void> _retryDraftRestore() async {
@@ -604,6 +662,7 @@ class _ScannerHomePageState extends State<ScannerHomePage>
     } catch (_) {
       _showMessage('Could not recover the interrupted image selection.');
     } finally {
+      _finishReview();
       if (mounted) setState(() => _isPickingImages = false);
     }
   }
@@ -699,6 +758,7 @@ class _ScannerHomePageState extends State<ScannerHomePage>
       }
       recovery = await _showCameraFailure(error);
     } finally {
+      _finishReview();
       if (mounted) setState(() => _isPickingImages = false);
     }
     if (!mounted || documentGeneration != _documentGeneration) return;
@@ -777,6 +837,7 @@ class _ScannerHomePageState extends State<ScannerHomePage>
     } catch (_) {
       _showMessage('Could not open the photo gallery.');
     } finally {
+      _finishReview();
       if (mounted) setState(() => _isPickingImages = false);
     }
   }
@@ -924,6 +985,12 @@ class _ScannerHomePageState extends State<ScannerHomePage>
       return reject(_ImageRejection.memory);
     }
 
+    await _beginReview();
+    if (!mounted ||
+        documentGeneration != _documentGeneration ||
+        _isClearingDraft) {
+      return _PhotoIntakeResult.skipped;
+    }
     var stopRequested = false;
     final result = await Navigator.of(context).push<ScannedPage>(
       MaterialPageRoute(
