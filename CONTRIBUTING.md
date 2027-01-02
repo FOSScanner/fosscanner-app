@@ -43,8 +43,8 @@ does not clean up those files.
 ### Build from source
 
 ```bash
-# Signed Android APKs; configure your release keystore first
-flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+# Signed ARM64 Android APK; configure your release keystore first
+flutter build apk --release --split-per-abi --target-platform android-arm64
 
 # iOS build check on macOS, without device signing
 flutter build ios --no-codesign
@@ -66,7 +66,7 @@ ORG_GRADLE_PROJECT_fdroidUnsigned=true flutter build apk --no-pub --release \
 This is an unsigned smoke test. The [release workflow](.github/workflows/release.yml)
 uses the [F-Droid recipe](contrib/fdroiddata/metadata/com.fosscanner.app.yml)
 for ARM64, then signs the result with the existing GitHub release key. Obtainium
-downloads those same GitHub APKs. The workflow saves matching metadata with the
+downloads that same GitHub APK. The workflow saves matching metadata with the
 release commit and certificate fingerprint for F-Droid review.
 
 See the [F-Droid packaging guide](contrib/fdroiddata/README.md) for the
