@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugPrint, defaultTargetPlatform, kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderMetaData;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/semantics.dart'
     show CustomSemanticsAction, OrdinalSortKey, SemanticsService;
 import 'package:flutter/services.dart';
@@ -115,7 +117,26 @@ class ScannerHomePage extends StatefulWidget {
   State<ScannerHomePage> createState() => _ScannerHomePageState();
 }
 
-class _ScannerHomePageState extends State<ScannerHomePage> {
+class _PageDrag {
+  _PageDrag(this.pointer, this.index, this.page, this.position);
+
+  final int pointer;
+  final int index;
+  final ScannedPage page;
+  final ScrollPosition position;
+  Offset? offset;
+  int? dropIndex;
+  Duration lastTick = Duration.zero;
+}
+
+class _ScannerHomePageState extends State<ScannerHomePage>
+    with SingleTickerProviderStateMixin {
+  final _gridKey = GlobalKey();
+  final _hoveredPage = ValueNotifier<int?>(null);
+  late final Ticker _dragTicker;
+  final _pressedPointers = <int, int>{};
+  _PageDrag? _drag;
+
   late final List<ScannedPage> _pages;
   late final SharePlus _sharePlus;
   final ImagePicker _picker = ImagePicker();
@@ -148,6 +169,7 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
   @override
   void initState() {
     super.initState();
+    _dragTicker = createTicker(_scrollDuringDrag);
     _pages = [...widget.initialPages];
     _sharePlus = widget.sharePlus ?? SharePlus.instance;
     _cameraSupported = _picker.supportsImageSource(ImageSource.camera);
@@ -1080,6 +1102,110 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
     );
   }
 
+  @override
+  void dispose() {
+    _dragTicker.dispose();
+    _hoveredPage.dispose();
+    super.dispose();
+  }
+
+  int? _pageAt(Offset global) {
+    final grid = _gridKey.currentContext?.findRenderObject();
+    if (grid is! RenderBox || !grid.attached) return null;
+    final result = BoxHitTestResult();
+    grid.hitTest(result, position: grid.globalToLocal(global));
+    for (final entry in result.path) {
+      final target = entry.target;
+      if (target is RenderMetaData && target.metaData is int) {
+        return target.metaData as int;
+      }
+    }
+    return null;
+  }
+
+  void _startPageDrag(int index, ScannedPage page, ScrollPosition position) {
+    final pointer = _pressedPointers[index];
+    if (_drag != null || pointer == null) return;
+    _drag = _PageDrag(pointer, index, page, position);
+  }
+
+  void _scrollDuringDrag(Duration elapsed) {
+    final drag = _drag!;
+    final delta = elapsed - drag.lastTick;
+    if (delta == Duration.zero) return;
+    drag.lastTick = elapsed;
+    final grid = _gridKey.currentContext?.findRenderObject();
+    if (grid is! RenderBox || !grid.attached || _isDocumentInteractionLocked) {
+      _dragTicker.stop();
+      return;
+    }
+    final local = grid.globalToLocal(drag.offset!);
+    final edge = (grid.size.height / 2).clamp(0.0, 64.0);
+    final distance = local.dy < edge
+        ? local.dy - edge
+        : (local.dy - grid.size.height + edge).clamp(0.0, edge);
+    final position = drag.position;
+    final pixels =
+        (position.pixels + distance * 10 * delta.inMicroseconds / 1000000)
+            .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (!(Offset.zero & grid.size).contains(local) ||
+        pixels == position.pixels) {
+      _dragTicker.stop();
+      return;
+    }
+    position.jumpTo(pixels);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(_drag, drag)) {
+        _hoveredPage.value = _pageAt(drag.offset!);
+      }
+    });
+  }
+
+  void _finishPageDrag(int index) {
+    final drag = _drag;
+    if (!mounted || drag == null || drag.index != index) return;
+    _dragTicker.stop();
+    _drag = null;
+    _hoveredPage.value = null;
+    final target = drag.dropIndex;
+    if (target != null &&
+        index < _pages.length &&
+        identical(_pages[index], drag.page)) {
+      _reorderPage(index, target);
+    }
+  }
+
+  Widget _trackPageDrag(Widget grid) => Listener(
+    onPointerDown: (event) {
+      final index = _pageAt(event.position);
+      if (index != null) _pressedPointers[index] = event.pointer;
+    },
+    onPointerMove: (event) {
+      final drag = _drag;
+      if (drag == null || event.pointer != drag.pointer) return;
+      drag.offset = event.position;
+      _hoveredPage.value = _pageAt(event.position);
+      if (!_dragTicker.isActive) {
+        drag.lastTick = Duration.zero;
+        _dragTicker.start();
+      }
+    },
+    onPointerUp: (event) {
+      _pressedPointers.removeWhere((_, pointer) => pointer == event.pointer);
+      final drag = _drag;
+      if (drag == null || event.pointer != drag.pointer) return;
+      _dragTicker.stop();
+      // Scrolling can move a different page under a stationary pointer.
+      // Flutter's DragTarget still remembers the last target the pointer entered.
+      drag.dropIndex = _pageAt(event.position);
+    },
+    onPointerCancel: (event) {
+      _pressedPointers.removeWhere((_, pointer) => pointer == event.pointer);
+      if (event.pointer == _drag?.pointer) _dragTicker.stop();
+    },
+    child: grid,
+  );
+
   void _reorderPage(int fromIndex, int toIndex) {
     if (_isDocumentInteractionLocked ||
         fromIndex < 0 ||
@@ -1690,167 +1816,197 @@ class _ScannerHomePageState extends State<ScannerHomePage> {
                           ),
                         ),
                       )
-                    : GridView.builder(
-                        padding: EdgeInsets.fromLTRB(
-                          8,
-                          8,
-                          8,
-                          _cameraSupported && !toolbarCamera ? 96 : 8,
-                        ),
-                        gridDelegate: _pageGridDelegate(
-                          context,
-                          constraints.maxWidth,
-                        ),
-                        itemCount: _pages.length,
-                        itemBuilder: (context, index) {
-                          final page = _pages[index];
-                          final card = Card(
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: _isDocumentInteractionLocked
-                                  ? null
-                                  : () => _openPage(index),
-                              child: Stack(
-                                key: ValueKey('page_preview_$index'),
-                                fit: StackFit.expand,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.all(8),
-                                    child: Column(
-                                      children: [
-                                        Expanded(
-                                          child: LayoutBuilder(
-                                            builder: (context, constraints) {
-                                              final edge = _thumbnailDecodeEdge(
-                                                context,
-                                                constraints,
-                                              );
-                                              return Image(
-                                                image: ResizeImage(
-                                                  MemoryImage(
-                                                    page.processedBytes,
+                    : _trackPageDrag(
+                        GridView.builder(
+                          key: _gridKey,
+                          padding: EdgeInsets.fromLTRB(
+                            8,
+                            8,
+                            8,
+                            _cameraSupported && !toolbarCamera ? 96 : 8,
+                          ),
+                          gridDelegate: _pageGridDelegate(
+                            context,
+                            constraints.maxWidth,
+                          ),
+                          itemCount: _pages.length,
+                          itemBuilder: (context, index) {
+                            final page = _pages[index];
+                            final card = Card(
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: _isDocumentInteractionLocked
+                                    ? null
+                                    : () => _openPage(index),
+                                child: Stack(
+                                  key: ValueKey('page_preview_$index'),
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.all(8),
+                                      child: Column(
+                                        children: [
+                                          Expanded(
+                                            child: LayoutBuilder(
+                                              builder: (context, constraints) {
+                                                final edge =
+                                                    _thumbnailDecodeEdge(
+                                                      context,
+                                                      constraints,
+                                                    );
+                                                return Image(
+                                                  image: ResizeImage(
+                                                    MemoryImage(
+                                                      page.processedBytes,
+                                                    ),
+                                                    width: edge,
+                                                    height: edge,
+                                                    policy:
+                                                        ResizeImagePolicy.fit,
                                                   ),
-                                                  width: edge,
-                                                  height: edge,
-                                                  policy: ResizeImagePolicy.fit,
-                                                ),
-                                                fit: BoxFit.contain,
-                                              );
-                                            },
+                                                  fit: BoxFit.contain,
+                                                );
+                                              },
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        ExcludeSemantics(
-                                          child: Text(
-                                            'Page ${index + 1}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.labelLarge,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 0,
-                                    right: 0,
-                                    child: IconButton.filledTonal(
-                                      constraints: const BoxConstraints(
-                                        minWidth: 48,
-                                        minHeight: 48,
-                                      ),
-                                      icon: const Icon(Icons.delete_outline),
-                                      tooltip: 'Delete page ${index + 1}',
-                                      onPressed: _isDocumentInteractionLocked
-                                          ? null
-                                          : () => _removePage(index),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-
-                          void movePage(int direction) {
-                            if (index >= _pages.length ||
-                                !identical(_pages[index], page)) {
-                              return;
-                            }
-                            _reorderPage(index, index + direction);
-                          }
-
-                          // Drag-to-reorder remains available alongside equivalent
-                          // semantic actions for switch and screen-reader users.
-                          final reorderActions =
-                              <CustomSemanticsAction, VoidCallback>{
-                                if (!_isDocumentInteractionLocked && index > 0)
-                                  const CustomSemanticsAction(
-                                    label: 'Move earlier',
-                                  ): () =>
-                                      movePage(-1),
-                                if (!_isDocumentInteractionLocked &&
-                                    index < _pages.length - 1)
-                                  const CustomSemanticsAction(
-                                    label: 'Move later',
-                                  ): () =>
-                                      movePage(1),
-                              };
-                          return Semantics(
-                            key: ValueKey('page_semantics_$index'),
-                            label: 'Page ${index + 1} of ${_pages.length}',
-                            sortKey: OrdinalSortKey(index.toDouble()),
-                            container: true,
-                            customSemanticsActions: reorderActions,
-                            child: DragTarget<int>(
-                              onWillAcceptWithDetails: (details) =>
-                                  !_isDocumentInteractionLocked &&
-                                  details.data != index,
-                              onAcceptWithDetails: (details) =>
-                                  _reorderPage(details.data, index),
-                              builder: (context, candidateData, rejectedData) {
-                                final isDropTarget = candidateData.isNotEmpty;
-                                return LongPressDraggable<int>(
-                                  data: index,
-                                  maxSimultaneousDrags:
-                                      _isDocumentInteractionLocked ? 0 : 1,
-                                  feedback: SizedBox(
-                                    width: 140,
-                                    height: 200,
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: Opacity(
-                                        opacity: 0.85,
-                                        child: card,
-                                      ),
-                                    ),
-                                  ),
-                                  childWhenDragging: Opacity(
-                                    opacity: 0.3,
-                                    child: card,
-                                  ),
-                                  child: isDropTarget
-                                      ? Container(
-                                          decoration: BoxDecoration(
-                                            border: Border.all(
-                                              color: Theme.of(
+                                          const SizedBox(height: 4),
+                                          ExcludeSemantics(
+                                            child: Text(
+                                              'Page ${index + 1}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(
                                                 context,
-                                              ).colorScheme.primary,
-                                              width: 3,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              4,
+                                              ).textTheme.labelLarge,
                                             ),
                                           ),
-                                          child: card,
-                                        )
-                                      : card,
-                                );
-                              },
-                            ),
-                          );
-                        },
+                                        ],
+                                      ),
+                                    ),
+                                    Positioned(
+                                      top: 0,
+                                      right: 0,
+                                      child: IconButton.filledTonal(
+                                        constraints: const BoxConstraints(
+                                          minWidth: 48,
+                                          minHeight: 48,
+                                        ),
+                                        icon: const Icon(Icons.delete_outline),
+                                        tooltip: 'Delete page ${index + 1}',
+                                        onPressed: _isDocumentInteractionLocked
+                                            ? null
+                                            : () => _removePage(index),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+
+                            void movePage(int direction) {
+                              if (index >= _pages.length ||
+                                  !identical(_pages[index], page)) {
+                                return;
+                              }
+                              _reorderPage(index, index + direction);
+                            }
+
+                            // Drag-to-reorder remains available alongside equivalent
+                            // semantic actions for switch and screen-reader users.
+                            final reorderActions =
+                                <CustomSemanticsAction, VoidCallback>{
+                                  if (!_isDocumentInteractionLocked &&
+                                      index > 0)
+                                    const CustomSemanticsAction(
+                                      label: 'Move earlier',
+                                    ): () =>
+                                        movePage(-1),
+                                  if (!_isDocumentInteractionLocked &&
+                                      index < _pages.length - 1)
+                                    const CustomSemanticsAction(
+                                      label: 'Move later',
+                                    ): () =>
+                                        movePage(1),
+                                };
+                            return Semantics(
+                              key: ValueKey('page_semantics_$index'),
+                              label: 'Page ${index + 1} of ${_pages.length}',
+                              sortKey: OrdinalSortKey(index.toDouble()),
+                              container: true,
+                              customSemanticsActions: reorderActions,
+                              child: MetaData(
+                                metaData: index,
+                                child: DragTarget<int>(
+                                  onWillAcceptWithDetails: (details) =>
+                                      !_isDocumentInteractionLocked &&
+                                      details.data != index,
+                                  onAcceptWithDetails: (details) {
+                                    if (_drag == null) {
+                                      _reorderPage(details.data, index);
+                                    }
+                                  },
+                                  builder:
+                                      (context, candidateData, rejectedData) {
+                                        return LongPressDraggable<int>(
+                                          data: index,
+                                          onDragStarted: () => _startPageDrag(
+                                            index,
+                                            page,
+                                            Scrollable.of(context).position,
+                                          ),
+                                          onDragCompleted: () =>
+                                              _finishPageDrag(index),
+                                          onDraggableCanceled: (_, _) =>
+                                              _finishPageDrag(index),
+                                          maxSimultaneousDrags:
+                                              _isDocumentInteractionLocked
+                                              ? 0
+                                              : 1,
+                                          feedback: SizedBox(
+                                            width: 140,
+                                            height: 200,
+                                            child: Material(
+                                              color: Colors.transparent,
+                                              child: Opacity(
+                                                opacity: 0.85,
+                                                child: card,
+                                              ),
+                                            ),
+                                          ),
+                                          childWhenDragging: Opacity(
+                                            opacity: 0.3,
+                                            child: card,
+                                          ),
+                                          child: ValueListenableBuilder<int?>(
+                                            valueListenable: _hoveredPage,
+                                            child: card,
+                                            builder: (context, hovered, child) =>
+                                                hovered == index &&
+                                                    _drag?.index != index
+                                                ? Container(
+                                                    decoration: BoxDecoration(
+                                                      border: Border.all(
+                                                        color: Theme.of(
+                                                          context,
+                                                        ).colorScheme.primary,
+                                                        width: 3,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            4,
+                                                          ),
+                                                    ),
+                                                    child: child,
+                                                  )
+                                                : child!,
+                                          ),
+                                        );
+                                      },
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
               ),
             ],
