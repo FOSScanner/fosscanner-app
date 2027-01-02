@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+import 'package:flutter/foundation.dart'
+    show debugPrint, kDebugMode, listEquals;
 import 'package:flutter/material.dart';
 
 import '../models/scanned_page.dart';
@@ -102,6 +103,7 @@ class CornerAdjustScreen extends StatefulWidget {
 class _CornerAdjustScreenState extends State<CornerAdjustScreen> {
   Size? _imageSize;
   List<Offset>? _corners;
+  List<Offset>? _originalCorners;
   bool _isProcessing = false;
   bool _isLeaving = false;
   String? _error;
@@ -171,6 +173,7 @@ class _CornerAdjustScreenState extends State<CornerAdjustScreen> {
       setState(() {
         _imageSize = size;
         _corners = corners;
+        _originalCorners = List.of(corners);
       });
       if (widget.startWithAdjustments && hasCorners) _enterFilterStep();
       unawaited(_updatePreviews());
@@ -425,21 +428,17 @@ class _CornerAdjustScreenState extends State<CornerAdjustScreen> {
   bool get _canStopImport =>
       _offersStopImport && widget.batchPosition! < widget.batchCount!;
 
-  void _stopImport() {
-    if (!_canStopImport ||
-        !mounted ||
-        _isLeaving ||
-        _isProcessing ||
-        _step != _Step.corners ||
-        ModalRoute.of(context)?.isCurrent != true) {
-      return;
-    }
-    widget.onStopImport!();
-    setState(() => _isLeaving = true);
-    Navigator.of(context).pop();
-  }
+  bool get _hasChanges =>
+      !listEquals(_corners, _originalCorners) ||
+      _selectedFilter != widget.initialFilter ||
+      _rotationQuarterTurns != widget.initialRotationQuarterTurns ||
+      _brightness != widget.initialBrightness ||
+      _contrast != widget.initialContrast;
 
-  void _cancelReview() {
+  bool get _needsConfirmation =>
+      _hasChanges || widget.source == PageReviewSource.camera;
+
+  Future<void> _leaveReview({required bool stop}) async {
     if (!mounted ||
         _isLeaving ||
         _isProcessing ||
@@ -447,9 +446,59 @@ class _CornerAdjustScreenState extends State<CornerAdjustScreen> {
         ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
-    // The caller advances an import after this route returns. Ignore stale
-    // taps during the reverse transition rather than popping another route.
+    if (stop || _needsConfirmation) {
+      final (title, message, action) = switch ((
+        stop,
+        _canSkipImage,
+        widget.source,
+      )) {
+        (true, _, _) => (
+          'Stop importing?',
+          'This image and the remaining images will not be added. '
+              'Pages already added will be kept.',
+          'Stop importing',
+        ),
+        (_, true, _) => (
+          'Skip this image?',
+          'Changes to this image will be discarded. '
+              'Any remaining images will still be reviewed.',
+          'Skip image',
+        ),
+        (_, _, PageReviewSource.camera) => (
+          'Discard this scan?',
+          'This scan will be discarded.',
+          'Discard',
+        ),
+        _ => ('Discard changes?', 'Your changes will be discarded.', 'Discard'),
+      };
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          scrollable: true,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep editing'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true ||
+          !mounted ||
+          _isLeaving ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+    }
+    // A stale tap during the reverse transition must not pop another route.
     setState(() => _isLeaving = true);
+    if (stop) widget.onStopImport!();
     Navigator.of(context).pop();
   }
 
@@ -459,19 +508,17 @@ class _CornerAdjustScreenState extends State<CornerAdjustScreen> {
     final corners = _corners;
     final ready = imageSize != null && corners != null;
 
+    // Back from appearance first consumes the filter's local history entry.
+    final leavingReview = _step == _Step.corners;
+    final confirmExit = leavingReview && (_needsConfirmation || _canStopImport);
     return PopScope(
-      canPop: !_isProcessing,
+      canPop: !_isProcessing && !confirmExit,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) return;
-        // Back during batch review leaves the import instead of silently
-        // skipping to the next image; Skip image remains the explicit skip.
-        if (!_isLeaving &&
-            result == null &&
-            _step == _Step.corners &&
-            _canStopImport) {
-          widget.onStopImport!();
+        if (didPop) {
+          _isLeaving = true;
+        } else if (confirmExit) {
+          unawaited(_leaveReview(stop: _canStopImport));
         }
-        _isLeaving = true;
       },
       child: Scaffold(
         appBar: AppBar(
@@ -502,7 +549,7 @@ class _CornerAdjustScreenState extends State<CornerAdjustScreen> {
                 tooltip: 'Stop importing',
                 onPressed: !_canStopImport || _isLeaving || _isProcessing
                     ? null
-                    : _stopImport,
+                    : () => _leaveReview(stop: true),
               ),
             if (_step == _Step.filter) ...[
               IconButton(
@@ -598,7 +645,9 @@ class _CornerAdjustScreenState extends State<CornerAdjustScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final cancel = OutlinedButton(
-                  onPressed: _isLeaving || _isProcessing ? null : _cancelReview,
+                  onPressed: _isLeaving || _isProcessing
+                      ? null
+                      : () => _leaveReview(stop: false),
                   child: Text(_canSkipImage ? 'Skip image' : 'Cancel'),
                 );
                 final next = FilledButton(

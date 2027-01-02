@@ -253,6 +253,8 @@ void main() {
       expect(store.pending, isTrue);
       await tester.tap(find.byTooltip('Stop importing'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop importing'));
+      await tester.pumpAndSettle();
       expect(store.pending, isFalse);
       expect(store.saved, isEmpty);
     },
@@ -292,6 +294,15 @@ void main() {
       expect(find.text('Skip image'), findsNothing);
       expect(file.existsSync(), isFalse);
       await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Discard this scan?'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CornerAdjustScreen), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Discard this scan?'), findsOneWidget);
+      await tester.tap(find.text('Discard'));
       await tester.pumpAndSettle();
       expect(find.byType(Card), findsNothing);
       expect(operations.exports, 0);
@@ -570,6 +581,9 @@ void main() {
       stop();
       stop();
       await tester.pumpAndSettle();
+      expect(find.text('Stop importing?'), findsOneWidget);
+      await tester.tap(find.text('Stop importing'));
+      await tester.pumpAndSettle();
 
       expect(find.byType(CornerAdjustScreen), findsNothing);
       expect(find.byType(Card), findsOneWidget);
@@ -608,6 +622,14 @@ void main() {
       expect(find.text('Image 2 of 3'), findsOneWidget);
 
       await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Stop importing?'), findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await tester.pumpAndSettle();
+      expect(find.text('Image 2 of 3'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop importing'));
       await tester.pumpAndSettle();
 
       expect(find.byType(CornerAdjustScreen), findsNothing);
@@ -672,6 +694,8 @@ void main() {
       expect(first.existsSync(), isFalse);
       expect(remaining.existsSync(), isTrue);
       await tester.tap(find.byTooltip('Stop importing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop importing'));
       for (var i = 0; i < 50 && remaining.existsSync(); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),
@@ -695,6 +719,8 @@ void main() {
       await waitForEditor(tester);
       expect(find.text('Image 1 of 3'), findsOneWidget);
       await tester.tap(find.byTooltip('Stop importing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop importing'));
       // Cleanup is real file IO, which needs real event-loop turns.
       for (var i = 0; i < 50 && files.any((file) => file.existsSync()); i++) {
         await tester.runAsync(
@@ -730,6 +756,8 @@ void main() {
       expect(find.text('Image 1 of 2'), findsOneWidget);
       expect(find.text('Skip image'), findsOneWidget);
       await tester.tap(find.byTooltip('Stop importing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop importing'));
       await tester.pumpAndSettle();
       expect(find.byType(CornerAdjustScreen), findsNothing);
     },

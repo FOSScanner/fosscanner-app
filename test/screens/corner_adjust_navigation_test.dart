@@ -118,6 +118,35 @@ void main() {
     },
   );
 
+  testWidgets('changed appearance asks once and preserves changes when kept', (
+    tester,
+  ) async {
+    await openAdjuster(
+      tester,
+      _Operations(imageBytes),
+      imageBytes,
+      startWithAdjustments: true,
+    );
+    await tester.tap(find.byTooltip('Rotate'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Edit page'), findsOneWidget);
+    expect(find.text('Discard changes?'), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit page'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open'), findsOneWidget);
+  });
+
   testWidgets('direct appearance can adjust crop and save the existing page', (
     tester,
   ) async {
